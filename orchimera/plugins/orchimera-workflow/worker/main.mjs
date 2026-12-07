@@ -30,9 +30,14 @@ export function createWorkflowActivation({ readStatus = readOpenCodexStatus } = 
         orca.host.call('workspace.list', { includeStatus: true }),
         orca.host.call('project.list', {})
       ])
-      return formatMergeCleanupPlan(
+      const text = formatMergeCleanupPlan(
         planMergeCleanup(context, listed.workspaces ?? [], args, projects.projects ?? [])
       )
+      // The palette drops a command's return value, so the plan is also shown as a notification.
+      await orca.host
+        .call('notifications.show', { title: 'マージして片付ける（計画）', body: text.slice(0, 1000) })
+        .catch((error) => orca.log(`notifications.show failed: ${error.message}`))
+      return text
     })
 
     orca.commands.register('orchimera-workflow.createWorkspace', async (args) => {
