@@ -195,17 +195,29 @@
       asked = Promise.reject(error)
     }
     // No error text is shown (it may carry anything); only a fixed reason and the error's code.
-    asked.then(show, function (error) {
+    var failed = false
+    asked.then(function (vm) {
+      failed = !vm || vm.kind === 'failed'
+      show(vm)
+    }, function (error) {
+      failed = true
       show({ kind: 'panelError', code: codeOf(error && error.code) || 'request_failed', reason: 'worker から答えを受け取れませんでした' })
     }).catch(function () {}).then(function () {
       loading = false
       if (again) {
         again = false
         load()
+      } else if (failed && !retried) {
+        // A read can fail while the workspace is switching; one late retry clears that without polling.
+        retried = true
+        setTimeout(load, 5000)
+      } else if (!failed) {
+        retried = false
       }
     })
   }
 
+  var retried = false
   // Reads only while this panel is open: once now, then when the focused workspace changes.
   load()
   if (api && typeof api.on === 'function') {

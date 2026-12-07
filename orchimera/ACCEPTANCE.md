@@ -40,10 +40,10 @@
 
 | # | 入口・目的 | 移行先 | この候補の状態 | 証拠 | 旧表の状態 |
 |---|---|---|---|---|---|
-| 21 | 内蔵ブラウザを開く・読む・操作する | `orchimera-browser` | 部品導入済み | orchimera-browser が候補で running（隔離ソケット） | 部品済み |
+| 21 | 内蔵ブラウザを開く・読む・操作する | `orchimera-browser` | 実操作合格（内蔵ブラウザ） | 候補の orca-browser MCP を stdio で起動し、feat-a の内蔵ブラウザで open→snapshot（ref付き）→タブがワークスペースに出る | 部品済み |
 | 22 | 本人のChromeを開く・読む・操作する | `orchimera-browser` | 部品導入済み・実Chrome未確認 | Chrome登録変更は禁止のため隔離起動のみ。本人のNativeMessagingHosts無変化を毎操作で監視 | 部品済み |
-| 23 | 取り消せない操作を本人確認で止める | `orchimera-browser` | 未確認 |  | 部品済み |
-| 24 | handoffで本人へ渡し、AIへ戻す | `orchimera-browser` | 未確認 |  | 実機未確認 |
+| 23 | 取り消せない操作を本人確認で止める | `orchimera-browser` | 実操作合格（内蔵ブラウザ） | 試験ストアの「注文を確定する」click が承認無しで拒否され、サーバーに POST /order が届かない（hitsで確認） | 部品済み |
+| 24 | handoffで本人へ渡し、AIへ戻す | `orchimera-browser` | 一部実操作（内蔵ブラウザ） | handoff 中にページが変わり落ち着くと resumed で返り、AIが次の snapshot で取り戻す。実Chrome・スマホ・通知表示は未確認 | 実機未確認 |
 | 25 | チャット横にChrome/ブラウザを統合表示 | 未定（プラグインAPI外） | 未確認 |  | 未着手 |
 | 26 | Macアプリ画面をスマホへ中継 | 補助アプリ/本家修正 | 未確認 |  | 未着手 |
 | 27 | Macロック中の中継 | 補助アプリ/本家修正 | 未確認 |  | 未着手 |
