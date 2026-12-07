@@ -23407,6 +23407,15 @@
         "sampleCall": "Sample call",
         "sampleNote": "Starts a real run",
         "send": "Send"
+      },
+      "team": {
+        "solo": "Solo",
+        "team": "Team",
+        "nextSend": "{{value0}} · next send",
+        "soloDescription": "This chat splits work with its own subagents.",
+        "teamDescription": "This chat leads and starts workers in their own worktrees.",
+        "pendingStart": "Your next message hands this chat the coordinator role.",
+        "pendingStop": "Your next message tells it to start no new workers and finish the running ones."
       }
     },
     "tab": {
@@ -23633,7 +23642,9 @@
           "stopIgnoring": "Stop ignoring",
           "stopIgnoringNamed": "Stop ignoring {{value0}}",
           "sortAscending": "ascending",
-          "sortDescending": "descending"
+          "sortDescending": "descending",
+          "openInWindow": "Open in separate window",
+          "openInWindowFailed": "Could not open a separate window"
         },
         "scan": {
           "progress": "Scanning workspaces ({{value0}}/{{value1}})",

@@ -1,4 +1,8 @@
 import {
+  attachWorkspaceCleanupPopoutWindows,
+  resolveWorkspaceCleanupPopoutOpen
+} from '../workspace-cleanup-popout-window'
+import {
   admitBrowserPageAttach,
   isBrowserPageAttachMarker,
   associateBrowserPageAttach,
@@ -86,7 +90,10 @@ function isAdmissibleExtensionPageAttach(profileId: string | null, src: string):
 
 export function installMainWindowWebviewSecurity(mainWindow: BrowserWindow): void {
   installNativeChatVisualGuestTheme(mainWindow)
-  installPrivilegedWindowNavigationPolicy(mainWindow.webContents)
+  installPrivilegedWindowNavigationPolicy(mainWindow.webContents, {
+    admitWindowOpen: resolveWorkspaceCleanupPopoutOpen
+  })
+  attachWorkspaceCleanupPopoutWindows(mainWindow.webContents)
   // Why: plugin panels are frames of this renderer; same IP-handling fence as doc preview guests.
   mainWindow.webContents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp')
   // Why here and on every fresh shell document: the renderer holds the only record of which

@@ -1,10 +1,23 @@
-import { shell, type WebContents } from 'electron'
+import { shell, type HandlerDetails, type WebContents } from 'electron'
 import { normalizeExternalBrowserUrl } from '../../../shared/browser/navigation/browser-url'
 import { isRendererDocumentNavigation } from './renderer-document-navigation'
 
 /** Keep remote documents from inheriting an Orca window's privileged preload. */
-export function installPrivilegedWindowNavigationPolicy(contents: WebContents): void {
-  contents.setWindowOpenHandler(({ url }) => {
+export function installPrivilegedWindowNavigationPolicy(
+  contents: WebContents,
+  options?: {
+    /** The one window.open shape this window may make; null keeps it denied. */
+    admitWindowOpen?: (
+      details: Pick<HandlerDetails, 'url' | 'frameName'>
+    ) => Electron.WindowOpenHandlerResponse | null
+  }
+): void {
+  contents.setWindowOpenHandler((details) => {
+    const admitted = options?.admitWindowOpen?.(details)
+    if (admitted) {
+      return admitted
+    }
+    const { url } = details
     const externalUrl = normalizeExternalBrowserUrl(url)
     if (externalUrl) {
       void shell.openExternal(externalUrl)

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { Dialog, DialogContent } from '@/components/ui/dialog'
+import { WorkspaceCleanupDialogSurface } from './dialog/workspace-cleanup-dialog-surface'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { useAppStore } from '@/store'
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
@@ -72,6 +72,8 @@ function WorkspaceCleanupDialogContent({
   open,
   loading,
   closeModal,
+  surface,
+  onPopOut,
   selectedIds,
   setSelectedIds,
   removal,
@@ -122,7 +124,6 @@ function WorkspaceCleanupDialogContent({
   )
 
   const candidates = useMemo(() => scan?.candidates ?? [], [scan?.candidates])
-  // Fill deferred broad-scan Git reads while open so every browse row gets evidence.
   const gitEvidenceNeeded = open
   const gitEvidence = useWorkspaceCleanupGitEvidence({
     enabled: gitEvidenceNeeded,
@@ -196,8 +197,7 @@ function WorkspaceCleanupDialogContent({
 
   const { ignoreCandidate: recordIgnore, restoreCandidate: recordRestore } =
     useWorkspaceCleanupIgnore(setSelectedIds)
-  // Ignore/Restore touches only that row: once the change is committed it leaves or re-enters
-  // the list (at the end), and nothing else moves.
+  // Ignore/Restore touches only that row; it leaves or re-enters the list (at the end).
   const ignoreCandidate = useCallback(
     (candidate: WorkspaceCleanupCandidate) => {
       void recordIgnore(candidate).then((done) => {
@@ -250,7 +250,6 @@ function WorkspaceCleanupDialogContent({
   })
 
   const openConfirmRemove = removal.openConfirmRemove
-  // Back returns focus to whichever control opened confirmation.
   const confirmOpenerRef = useRef<WorkspaceCleanupConfirmOpener | null>(null)
   const liveConfirmCandidates = useMemo(
     () =>
@@ -294,133 +293,129 @@ function WorkspaceCleanupDialogContent({
   )
 
   return (
-    <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && closeModal()}>
-      <DialogContent
-        showCloseButton={false}
-        className="flex h-[min(820px,90vh)] w-[calc(100vw-3rem)] max-w-[calc(100vw-3rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[calc(100vw-3rem)] xl:w-[980px] xl:max-w-[980px]"
-      >
-        {removal.agentStopRequest ? (
-          <WorkspaceCleanupConfirmStopAgents
-            request={removal.agentStopRequest}
-            activeGroup={activeGroup}
-            onBack={removal.cancelStopAgents}
-            onConfirm={() => removal.confirmStopAgents(liveConfirmCandidates)}
-          />
-        ) : run ? (
-          <WorkspaceCleanupRunStep
-            run={run}
-            now={facetNow}
-            onDeleteAnyway={removal.confirmUnverifiedRemoval}
-            onClose={closeModal}
-            onDone={() => dismissRun(run.id)}
-          />
-        ) : removal.confirming ? (
-          <WorkspaceCleanupConfirmStep
-            candidates={liveConfirmCandidates}
-            now={facetNow}
-            onBack={() => {
-              removal.backToList()
-              focusWorkspaceCleanupConfirmOpener(confirmOpenerRef.current, activeGroup)
+    <WorkspaceCleanupDialogSurface {...surface}>
+      {removal.agentStopRequest ? (
+        <WorkspaceCleanupConfirmStopAgents
+          request={removal.agentStopRequest}
+          activeGroup={activeGroup}
+          onBack={removal.cancelStopAgents}
+          onConfirm={() => removal.confirmStopAgents(liveConfirmCandidates)}
+        />
+      ) : run ? (
+        <WorkspaceCleanupRunStep
+          run={run}
+          now={facetNow}
+          onDeleteAnyway={removal.confirmUnverifiedRemoval}
+          onClose={closeModal}
+          onDone={() => dismissRun(run.id)}
+        />
+      ) : removal.confirming ? (
+        <WorkspaceCleanupConfirmStep
+          candidates={liveConfirmCandidates}
+          now={facetNow}
+          onBack={() => {
+            removal.backToList()
+            focusWorkspaceCleanupConfirmOpener(confirmOpenerRef.current, activeGroup)
+          }}
+          onClose={closeModal}
+          onConfirm={() => removal.confirmRemove(liveConfirmCandidates)}
+        />
+      ) : (
+        <>
+          <WorkspaceCleanupDialogHeader
+            title={t('components.workspace.cleanup.review.title', 'Review workspaces')}
+            loading={loading}
+            checking={gitEvidence.pendingWorktreeIds.size > 0}
+            updatesAvailable={updatesAvailable}
+            onRefresh={() => {
+              resetGroups()
+              startWorkspaceCleanupScan({ notifyWhenReady: true })
             }}
             onClose={closeModal}
-            onConfirm={() => removal.confirmRemove(liveConfirmCandidates)}
+            onPopOut={onPopOut}
           />
-        ) : (
-          <>
-            <WorkspaceCleanupDialogHeader
-              title={t('components.workspace.cleanup.review.title', 'Review workspaces')}
-              loading={loading}
-              checking={gitEvidence.pendingWorktreeIds.size > 0}
-              updatesAvailable={updatesAvailable}
-              onRefresh={() => {
-                resetGroups()
-                startWorkspaceCleanupScan({ notifyWhenReady: true })
-              }}
-              onClose={closeModal}
-            />
 
-            {initialLoading ? <WorkspaceCleanupInitialScanBanner progress={scanProgress} /> : null}
-            {error ? <WorkspaceCleanupNotice tone="destructive" message={error} /> : null}
-            {!error && spaceScan.error ? (
-              <WorkspaceCleanupNotice tone="destructive" message={spaceScan.error} />
-            ) : null}
-            {!error && scanNoticeMessage ? (
-              <WorkspaceCleanupNotice message={scanNoticeMessage} />
-            ) : null}
+          {initialLoading ? <WorkspaceCleanupInitialScanBanner progress={scanProgress} /> : null}
+          {error ? <WorkspaceCleanupNotice tone="destructive" message={error} /> : null}
+          {!error && spaceScan.error ? (
+            <WorkspaceCleanupNotice tone="destructive" message={spaceScan.error} />
+          ) : null}
+          {!error && scanNoticeMessage ? (
+            <WorkspaceCleanupNotice message={scanNoticeMessage} />
+          ) : null}
 
-            <WorkspaceCleanupBrowseToolbar
-              browse={browse}
-              facetRows={facetRows}
-              facetPanelOpen={facetPanelOpen}
-              onFacetPanelOpenChange={setFacetPanelOpen}
-              spaceScanning={spaceScan.scanning}
-              spaceProgress={spaceScan.progress}
-              gitPendingCount={gitEvidence.pendingWorktreeIds.size}
-              gitCheckedTotal={gitEvidence.totalCount}
-              onRunSpaceScan={spaceScan.runSpaceScan}
-            />
+          <WorkspaceCleanupBrowseToolbar
+            browse={browse}
+            facetRows={facetRows}
+            facetPanelOpen={facetPanelOpen}
+            onFacetPanelOpenChange={setFacetPanelOpen}
+            spaceScanning={spaceScan.scanning}
+            spaceProgress={spaceScan.progress}
+            gitPendingCount={gitEvidence.pendingWorktreeIds.size}
+            gitCheckedTotal={gitEvidence.totalCount}
+            onRunSpaceScan={spaceScan.runSpaceScan}
+          />
 
-            <WorkspaceCleanupGroupCards
-              active={activeGroup}
-              summaries={groupSummaries}
-              onChange={setActiveGroup}
+          <WorkspaceCleanupGroupCards
+            active={activeGroup}
+            summaries={groupSummaries}
+            onChange={setActiveGroup}
+          />
+          {activeGroup !== 'cannot-delete' ? (
+            <WorkspaceCleanupSelectAllBar
+              selectableCount={bulk.bulkSelectableCount}
+              selectedBulkCount={bulk.selectedBulkCount}
+              selectedDisplayedCount={bulk.selectedDisplayedCount}
+              onToggle={bulk.toggleSelectAll}
             />
-            {activeGroup !== 'cannot-delete' ? (
-              <WorkspaceCleanupSelectAllBar
-                selectableCount={bulk.bulkSelectableCount}
-                selectedBulkCount={bulk.selectedBulkCount}
-                selectedDisplayedCount={bulk.selectedDisplayedCount}
-                onToggle={bulk.toggleSelectAll}
+          ) : null}
+
+          <ScrollArea className="min-h-0 flex-1" viewportRef={setRowsScrollElement}>
+            <div
+              role="tabpanel"
+              id={WORKSPACE_CLEANUP_GROUP_PANEL_ID}
+              aria-labelledby={getWorkspaceCleanupGroupTabId(activeGroup)}
+            >
+              {initialLoading || (uncheckedCount > 0 && rowsByGroup[activeGroup].length === 0) ? (
+                <WorkspaceCleanupSkeletonRows />
+              ) : null}
+              <WorkspaceCleanupRowList
+                rows={rowsByGroup[activeGroup]}
+                now={facetNow}
+                scannedCandidates={candidates}
+                hasActiveFilters={hasActiveFilters}
+                getRowGroup={getRowGroup}
+                hasScanned={scan != null}
+                loading={loading || uncheckedCount > 0}
+                deletionPhaseByIdentity={deletionPhaseByIdentity}
+                deletingIdentities={deletingIdentities}
+                expandedRowIds={expandedRowIds}
+                selectedIds={selectedIds}
+                rowFailures={removal.rowFailures}
+                scrollElement={rowsScrollElement}
+                onClearFilters={browse.clearFilters}
+                onToggleExpanded={toggleExpandedRow}
+                onToggleSelected={toggleSelectedRow}
+                onView={handleViewCandidate}
+                onIgnore={ignoreCandidate}
+                onRestore={restoreCandidate}
+                onRemove={handleRemoveRow}
+                onForgetLocally={openWorkspaceCleanupForgetLocally}
+                onDeleteAnyway={removal.confirmUnverifiedRemoval}
               />
-            ) : null}
+            </div>
+          </ScrollArea>
 
-            <ScrollArea className="min-h-0 flex-1" viewportRef={setRowsScrollElement}>
-              <div
-                role="tabpanel"
-                id={WORKSPACE_CLEANUP_GROUP_PANEL_ID}
-                aria-labelledby={getWorkspaceCleanupGroupTabId(activeGroup)}
-              >
-                {initialLoading || (uncheckedCount > 0 && rowsByGroup[activeGroup].length === 0) ? (
-                  <WorkspaceCleanupSkeletonRows />
-                ) : null}
-                <WorkspaceCleanupRowList
-                  rows={rowsByGroup[activeGroup]}
-                  now={facetNow}
-                  scannedCandidates={candidates}
-                  hasActiveFilters={hasActiveFilters}
-                  getRowGroup={getRowGroup}
-                  hasScanned={scan != null}
-                  loading={loading || uncheckedCount > 0}
-                  deletionPhaseByIdentity={deletionPhaseByIdentity}
-                  deletingIdentities={deletingIdentities}
-                  expandedRowIds={expandedRowIds}
-                  selectedIds={selectedIds}
-                  rowFailures={removal.rowFailures}
-                  scrollElement={rowsScrollElement}
-                  onClearFilters={browse.clearFilters}
-                  onToggleExpanded={toggleExpandedRow}
-                  onToggleSelected={toggleSelectedRow}
-                  onView={handleViewCandidate}
-                  onIgnore={ignoreCandidate}
-                  onRestore={restoreCandidate}
-                  onRemove={handleRemoveRow}
-                  onForgetLocally={openWorkspaceCleanupForgetLocally}
-                  onDeleteAnyway={removal.confirmUnverifiedRemoval}
-                />
-              </div>
-            </ScrollArea>
-
-            <WorkspaceCleanupPickFooter
-              selectedCount={selectedCount}
-              deleteBlocked={removal.removalInFlight}
-              onDelete={() => {
-                confirmOpenerRef.current = { kind: 'bulk' }
-                openConfirmRemove(selectedCandidates)
-              }}
-            />
-          </>
-        )}
-      </DialogContent>
-    </Dialog>
+          <WorkspaceCleanupPickFooter
+            selectedCount={selectedCount}
+            deleteBlocked={removal.removalInFlight}
+            onDelete={() => {
+              confirmOpenerRef.current = { kind: 'bulk' }
+              openConfirmRemove(selectedCandidates)
+            }}
+          />
+        </>
+      )}
+    </WorkspaceCleanupDialogSurface>
   )
 }

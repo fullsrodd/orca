@@ -354,6 +354,7 @@ export function NativeChatComposerField({
                 focusComposer={focusComposer}
                 onExitGoalMode={goalMode?.active ? exitGoalMode : undefined}
                 launchPrompt={launch}
+                orchestrationScope={launch ? undefined : draftScopeKey}
                 {...(agent ? { agent } : {})}
               />
             </div>

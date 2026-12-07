@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react'
+import { toast } from 'sonner'
 import { useAppStore } from '@/store'
+import { translate } from '@/i18n/i18n'
+import { useWorkspaceCleanupPopoutWindow } from './use-workspace-cleanup-popout-window'
 import {
   useWorkspaceCleanupRemoval,
   type WorkspaceCleanupRemovalController
@@ -18,6 +21,10 @@ export type WorkspaceCleanupDialogLifecycle = {
   mountedContent: boolean
   loading: boolean
   closeModal: () => void
+  /** Where the view is drawn: the in-window modal, or the separate window's mount point. */
+  surface: { open: boolean; popoutContainer: HTMLElement | null; onClose: () => void }
+  /** Present while the view is the in-window modal: moves it to its own window. */
+  onPopOut: (() => void) | undefined
   /** Host-qualified row identities, not worktree ids (STA-4343). */
   selectedIds: Set<string>
   setSelectedIds: Dispatch<SetStateAction<Set<string>>>
@@ -28,9 +35,40 @@ export type WorkspaceCleanupDialogLifecycle = {
 /** Keeps scan/removal ownership mounted while the closed dialog drops its projection tree. */
 export function useWorkspaceCleanupDialogLifecycle(): WorkspaceCleanupDialogLifecycle {
   const activeModal = useAppStore((s) => s.activeModal)
-  const closeModal = useAppStore((s) => s.closeModal)
+  const closeStoreModal = useAppStore((s) => s.closeModal)
   const loading = useAppStore((s) => s.workspaceCleanupLoading)
-  const open = activeModal === 'workspace-cleanup'
+  const modalRequested = activeModal === 'workspace-cleanup'
+  const popout = useWorkspaceCleanupPopoutWindow()
+  const popoutOpen = popout.container !== null
+  // The pop-out keeps the view open, so scans, selection and removal continue across the move.
+  const open = modalRequested || popoutOpen
+  const { closePopout, focusPopout, openPopout: openPopoutWindow } = popout
+  const closeModal = useCallback(() => {
+    if (popoutOpen) {
+      closePopout()
+      return
+    }
+    closeStoreModal()
+  }, [closePopout, closeStoreModal, popoutOpen])
+  const openPopout = useCallback((): void => {
+    if (!openPopoutWindow()) {
+      toast.error(
+        translate(
+          'components.workspace.cleanup.browse.openInWindowFailed',
+          'Could not open a separate window'
+        )
+      )
+      return
+    }
+    closeStoreModal()
+  }, [closeStoreModal, openPopoutWindow])
+  useEffect(() => {
+    if (modalRequested && popoutOpen) {
+      // Never show the modal and the window at once; reuse the open window.
+      closeStoreModal()
+      focusPopout()
+    }
+  }, [closeStoreModal, focusPopout, modalRequested, popoutOpen])
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
 
   const deselectRemovedIdentities = useCallback((removedIdentities: readonly string[]) => {
@@ -95,6 +133,8 @@ export function useWorkspaceCleanupDialogLifecycle(): WorkspaceCleanupDialogLife
     mountedContent,
     loading,
     closeModal,
+    surface: { open, popoutContainer: popout.container, onClose: closeModal },
+    onPopOut: popout.container ? undefined : openPopout,
     selectedIds,
     setSelectedIds,
     removal,

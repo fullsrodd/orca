@@ -1,5 +1,5 @@
 import React from 'react'
-import { RefreshCcw, X } from 'lucide-react'
+import { ExternalLink, RefreshCcw, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -13,7 +13,8 @@ export function WorkspaceCleanupDialogHeader({
   updatesAvailable = false,
   onRefresh,
   closeLabel,
-  onClose
+  onClose,
+  onPopOut
 }: {
   title: React.ReactNode
   loading?: boolean
@@ -25,6 +26,8 @@ export function WorkspaceCleanupDialogHeader({
   onRefresh?: () => void
   closeLabel?: string
   onClose: () => void
+  /** Present while the view is the in-window modal: moves it to its own window. */
+  onPopOut?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const refreshLabel =
@@ -62,6 +65,26 @@ export function WorkspaceCleanupDialogHeader({
                 </TooltipTrigger>
                 <TooltipContent side="bottom" sideOffset={4}>
                   {refreshLabel}
+                </TooltipContent>
+              </Tooltip>
+            ) : null}
+            {onPopOut ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={t(
+                      'components.workspace.cleanup.browse.openInWindow',
+                      'Open in separate window'
+                    )}
+                    onClick={onPopOut}
+                  >
+                    <ExternalLink className="size-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" sideOffset={4}>
+                  {t('components.workspace.cleanup.browse.openInWindow', 'Open in separate window')}
                 </TooltipContent>
               </Tooltip>
             ) : null}

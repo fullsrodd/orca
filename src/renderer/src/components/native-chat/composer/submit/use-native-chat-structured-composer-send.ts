@@ -1,3 +1,4 @@
+import { takeOrchestrationPrompt } from '@/lib/agent-session/orchestration-mode/orchestration-mode-store'
 import { serializeNativeChatAgentReferences } from '../pickers/native-chat-agent-reference-send'
 import {
   hasNativeChatStagedFiles,
@@ -202,6 +203,9 @@ export function useNativeChatStructuredComposerSend({
       }
       const prepareAttachments: StructuredAgentSessionAttachmentPreparation | undefined =
         stagedInput ? (input) => stagedInput.prepare(input, structuredTransport) : undefined
+      if (!hostCommand) {
+        text = takeOrchestrationPrompt(draftScopeKey, text)
+      }
       return dispatchNativeChatStructuredComposerText(
         structuredTransport,
         text,

@@ -22182,6 +22182,15 @@
           "session": "セッション"
         },
         "stillFailing": "再接続後も失敗しています。"
+      },
+      "team": {
+        "solo": "ソロ",
+        "team": "チーム",
+        "nextSend": "{{value0}} · 次の送信で",
+        "soloDescription": "このチャットが自分のサブエージェントで分担します。",
+        "teamDescription": "このチャットが統括になり、仕事ごとに専用ワークツリーでworkerを起動します。",
+        "pendingStart": "次に送る依頼に、統括を任せる指示が付きます。",
+        "pendingStop": "次に送る依頼に、新しいworkerを立てず動いているものを仕上げる指示が付きます。"
       }
     },
     "tab": {
@@ -22405,7 +22414,9 @@
           "stopIgnoring": "無視を解除",
           "stopIgnoringNamed": "{{value0}} の無視を解除",
           "sortAscending": "昇順",
-          "sortDescending": "降順"
+          "sortDescending": "降順",
+          "openInWindow": "別ウィンドウで開く",
+          "openInWindowFailed": "別ウィンドウを開けませんでした"
         },
         "scan": {
           "progress": "ワークスペースのスキャン ({{value0}}/{{value1}})",

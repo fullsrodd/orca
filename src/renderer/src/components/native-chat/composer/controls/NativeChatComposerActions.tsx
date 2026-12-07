@@ -20,6 +20,7 @@ import {
 import { NativeChatSessionOptionPickers } from '../../session/options/controls/NativeChatSessionOptionPickers'
 import { NativeChatComposerPermissionPicker } from '../../session/options/controls/NativeChatPermissionModePicker'
 import { NativeChatComposerGoalChip } from './NativeChatComposerGoalChip'
+import { NativeChatOrchestrationPicker } from './NativeChatOrchestrationPicker'
 import { NativeChatComposerPrimaryButton } from './NativeChatComposerPrimaryButton'
 import { NativeChatAttachButton } from './NativeChatAttachButton'
 import { NativeChatDictationButton } from './NativeChatDictationButton'
@@ -67,6 +68,8 @@ export type NativeChatComposerActionsProps = {
   agent?: string
   /** A launch prompt: Attach and dictation are its only controls; launching is the panel's. */
   launchPrompt?: boolean
+  /** The draft scope whose next send carries a solo/team switch. */
+  orchestrationScope?: string
 }
 
 // Memoized: typing re-renders the composer per keystroke, and these controls rarely change with it.
@@ -98,7 +101,8 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   contextUsage,
   focusComposer,
   agent,
-  launchPrompt = false
+  launchPrompt = false,
+  orchestrationScope
 }: NativeChatComposerActionsProps): React.JSX.Element {
   const t = useTranslate()
   useUiLanguageRevision()
@@ -235,6 +239,15 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
                 }}
               />
             )
+          }
+        ]
+      : []),
+    ...(orchestrationScope && (agent === 'claude' || agent === 'codex')
+      ? [
+          {
+            id: 'orchestration',
+            priority: 3,
+            content: <NativeChatOrchestrationPicker scope={orchestrationScope} />
           }
         ]
       : [])
