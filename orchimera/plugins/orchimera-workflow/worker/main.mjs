@@ -2,11 +2,14 @@ import { formatMergeCleanupPlan, planMergeCleanup } from './merge-cleanup-plan.m
 import { presentOpenCodexStatus, readOpenCodexStatus } from './opencodex-status.mjs'
 import { createFirstPromptTracker } from './workspace-first-prompt.mjs'
 import { workspaceCreateParams } from './workspace-create-params.mjs'
+import { registerAutoLane } from './auto-lane.mjs'
+import { runOrca } from './orca-cli.mjs'
 
 const STATUS_REFRESH_MS = 60_000
 
-export function createWorkflowActivation({ readStatus = readOpenCodexStatus } = {}) {
+export function createWorkflowActivation({ readStatus = readOpenCodexStatus, orcaCli = runOrca } = {}) {
   return async function activate(orca) {
+    registerAutoLane(orca, orcaCli)
     const firstPrompt = createFirstPromptTracker()
     let latestStatus = null
 

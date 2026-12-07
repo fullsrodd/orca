@@ -163,3 +163,12 @@ test('hook列は空のlaunch promptだけ表示名へ補完する', async () => 
   })
   assert.equal(decision.event.prompt, '日本語の作業名')
 })
+
+test('auto lane moves only on transitions and never out of completed', async () => {
+  const { laneFor } = await import('./auto-lane.mjs')
+  assert.equal(laneFor(null, 'working', 'todo'), 'in-progress')
+  assert.equal(laneFor('working', 'done', 'in-progress'), 'in-review')
+  assert.equal(laneFor('working', 'working', 'todo'), null)
+  assert.equal(laneFor('working', 'done', 'completed'), null)
+  assert.equal(laneFor(null, 'done', 'todo'), null)
+})

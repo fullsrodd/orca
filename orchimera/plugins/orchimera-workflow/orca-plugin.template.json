@@ -50,6 +50,11 @@
       {
         "event": "agent.prompt.before"
       }
+    ],
+    "events": [
+      {
+        "on": "agent.status.changed"
+      }
     ]
   },
   "capabilities": [
@@ -64,6 +69,9 @@
     },
     {
       "kind": "notifications:show"
+    },
+    {
+      "kind": "agent:read"
     }
   ]
 }
