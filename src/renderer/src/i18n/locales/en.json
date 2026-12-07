@@ -23416,7 +23416,8 @@
         "teamDescription": "This chat leads and starts workers in their own worktrees.",
         "pendingStart": "Your next message hands this chat the coordinator role.",
         "pendingStop": "Your next message tells it to start no new workers and finish the running ones."
-      }
+      },
+      "editResend": "Edit and send again"
     },
     "tab": {
       "bar": {

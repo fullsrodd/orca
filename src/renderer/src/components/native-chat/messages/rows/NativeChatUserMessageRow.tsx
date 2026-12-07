@@ -10,6 +10,7 @@ import type { NativeChatMessage } from '../../../../../../shared/native-chat/nat
 import { useTranslate } from '@/i18n/use-translate'
 import type { NativeChatDeliveryNotice } from './NativeChatMessageRow'
 import { NativeChatRewindAction } from '../actions/NativeChatRewindAction'
+import { NativeChatEditResendAction } from '../actions/NativeChatEditResendAction'
 import type { NativeChatRewindSurface } from '../actions/use-native-chat-rewind-host'
 import { NativeChatUserMessageBody } from './NativeChatUserMessageBody'
 import { NativeChatCopyButton } from '../actions/NativeChatCopyButton'
@@ -67,6 +68,7 @@ function UserMessageMeta({
       {rewind && !sending ? (
         <NativeChatRewindAction itemId={rewind.itemId} rewind={rewind.surface} />
       ) : null}
+      {!rewind && !sending ? <NativeChatEditResendAction text={markdown} /> : null}
     </div>
   )
 }

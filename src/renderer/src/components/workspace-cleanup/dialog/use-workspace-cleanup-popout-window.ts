@@ -30,10 +30,7 @@ function preparePopoutDocument(child: Window): {
   dispose: () => void
 } {
   const doc = child.document
-  doc.title = translate(
-    'auto.components.workspace.cleanup.WorkspaceCleanupDialog.b2c1331844',
-    'Delete Inactive Workspaces'
-  )
+  doc.title = translate('components.workspace.cleanup.review.title', 'Review workspaces')
   const stopMirror = mirrorDocumentAppearance(document, doc)
   doc.body.replaceChildren()
   const container = doc.createElement('div')
