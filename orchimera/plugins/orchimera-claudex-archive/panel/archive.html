@@ -1,0 +1,102 @@
+<!-- 「旧Claudex」: the old Claudex's saved data, read only. Orca puts its own <head> (CSP, runtime, theme tokens) before this. -->
+<!-- Every string is set with textContent only: nothing here is parsed as HTML. -->
+<style>
+  body { margin: 0; font: 13px/1.5 var(--orca-font-sans, system-ui, sans-serif); color: var(--orca-foreground, CanvasText); background: var(--orca-background, Canvas); }
+  #root { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  h1 { font-size: 13px; font-weight: 600; margin: 0; }
+  h2 { font-size: 12px; font-weight: 600; margin: 8px 0 2px; color: var(--orca-muted-foreground, GrayText); }
+  button { font: inherit; font-size: 12px; padding: 2px 8px; border-radius: 4px; border: 1px solid var(--orca-border, ButtonBorder); background: transparent; color: inherit; cursor: pointer; text-align: left; }
+  .muted { color: var(--orca-muted-foreground, GrayText); font-size: 12px; }
+  .row { border: 1px solid var(--orca-border, GrayText); border-radius: 6px; padding: 6px 10px; display: flex; flex-direction: column; gap: 2px; }
+  .session { width: 100%; }
+  .text { overflow-wrap: anywhere; white-space: pre-wrap; }
+  .msg { border-left: 2px solid var(--orca-border, GrayText); padding: 2px 8px; }
+  .msg.user { border-color: var(--orca-primary, Highlight); }
+</style>
+<div id="root" aria-live="polite"></div>
+<script>
+;(function () {
+  'use strict'
+  var api = window.orca
+  var root = document.getElementById('root')
+  function el(tag, className, content) {
+    var node = document.createElement(tag)
+    if (className) node.className = className
+    if (content !== undefined && content !== null) node.textContent = String(content)
+    return node
+  }
+  function add(parent) {
+    for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i])
+    return parent
+  }
+  function when(iso) {
+    var d = new Date(iso)
+    return isNaN(d) ? '' : (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0')
+  }
+  function failure(asset) {
+    if (asset.status === 'missing') return el('div', 'muted', '保存データはありません。')
+    return el('div', 'muted', (asset.error && asset.error.message) || '読み取れませんでした。')
+  }
+  function head(title, back) {
+    var box = el('div', 'head')
+    add(box, el('h1', null, title))
+    if (back) {
+      var b = el('button', null, '一覧に戻る')
+      b.type = 'button'
+      b.addEventListener('click', load)
+      add(box, b)
+    }
+    return box
+  }
+  function showSession(detail, summary) {
+    root.replaceChildren(head(summary.title, true))
+    if (!detail || detail.status !== 'ready') {
+      add(root, el('div', 'muted', (detail && detail.error && detail.error.message) || '会話を読み取れませんでした。'))
+      return
+    }
+    add(root, el('div', 'muted', summary.projectPath + ' · ' + summary.provider + (detail.truncated ? ' · 古い部分は省略' : '')))
+    detail.messages.forEach(function (m) {
+      var box = el('div', 'msg ' + m.role)
+      add(box, el('div', 'muted', (m.role === 'user' ? '本人' : 'AI') + ' · ' + when(m.occurredAt)), el('div', 'text', m.text))
+      add(root, box)
+    })
+  }
+  function openSession(summary) {
+    root.replaceChildren(head(summary.title, true), el('div', 'muted', '読み込み中…'))
+    Promise.resolve(api.plugin.request('archive.session', { sessionId: summary.id }, { timeoutMs: 15000 })).then(
+      function (detail) { showSession(detail, summary) },
+      function () { showSession(null, summary) }
+    )
+  }
+  function show(snapshot) {
+    root.replaceChildren(head('旧Claudexの保存データ（読むだけ）', false))
+    if (!snapshot) { add(root, el('div', 'muted', '読み取れませんでした。')); return }
+    add(root, el('h2', null, '案件'))
+    if (snapshot.projects.status !== 'ready') add(root, failure(snapshot.projects))
+    else snapshot.projects.items.forEach(function (p) { add(root, add(el('div', 'row'), el('div', null, p.name), el('div', 'muted', p.path))) })
+    add(root, el('h2', null, 'AI社員'))
+    if (snapshot.employees.status !== 'ready') add(root, failure(snapshot.employees))
+    else snapshot.employees.items.forEach(function (e) {
+      add(root, add(el('div', 'row'), el('div', null, e.name + '（' + e.role + '）'), el('div', 'muted text', e.mission)))
+    })
+    add(root, el('h2', null, '会話'))
+    if (snapshot.sessions.status !== 'ready') { add(root, failure(snapshot.sessions)); return }
+    snapshot.sessions.items.forEach(function (s) {
+      var b = el('button', 'row session')
+      b.type = 'button'
+      add(b, el('div', null, s.title), el('div', 'muted', when(s.updatedAt) + ' · ' + s.provider + (s.archivedAt ? ' · アーカイブ済み' : '')))
+      b.addEventListener('click', function () { openSession(s) })
+      add(root, b)
+    })
+  }
+  function load() {
+    if (!api || !api.plugin || typeof api.plugin.request !== 'function') {
+      root.replaceChildren(el('div', 'muted', 'この画面はOrcaの中で開いてください。'))
+      return
+    }
+    Promise.resolve(api.plugin.request('archive.snapshot', undefined, { timeoutMs: 15000 })).then(show, function () { show(null) })
+  }
+  load()
+})()
+</script>
