@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { COMPUTER_HANDOFF_KINDS } from './computer-relay-types'
 import {

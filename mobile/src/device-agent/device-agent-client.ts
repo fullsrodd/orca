@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { requireOptionalNativeModule } from 'expo-modules-core'
 import * as Crypto from 'expo-crypto'
 import * as SecureStore from 'expo-secure-store'

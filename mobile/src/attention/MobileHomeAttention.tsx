@@ -31,7 +31,7 @@ export function MobileHomeAttention({
         // A Mac app's request opens the Mac-app relay (Orchimera), which the stock routing does not know.
         if (row.item.target.kind === 'computer-app' && row.item.target.targetId) {
           router.push({
-            pathname: '/h/[hostId]/computer',
+            pathname: '/orchimera/[hostId]/computer',
             params: { hostId: row.hostId, targetId: row.item.target.targetId }
           })
           return

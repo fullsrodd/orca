@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { OrcaHubUpdater } from '../../modules/orca-hub-updater/src'
 import { hubVersionName } from './hub-installed-build'
 

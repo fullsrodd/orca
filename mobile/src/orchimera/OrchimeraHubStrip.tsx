@@ -46,8 +46,11 @@ export function OrchimeraHubStrip({
       ? open(primaryHostId)
       : Alert.alert('開けません', 'Orcaのコンピューターと接続すると使えます。')
   const links: { label: string; onPress: () => void }[] = [
-    { label: '仕事の台帳', onPress: needHost((hostId) => router.push(`/h/${hostId}/taskgod`)) },
-    { label: '片付け', onPress: needHost((hostId) => router.push(`/h/${hostId}/cleanup`)) },
+    {
+      label: '仕事の台帳',
+      onPress: needHost((hostId) => router.push(`/orchimera/${hostId}/taskgod`))
+    },
+    { label: '片付け', onPress: needHost((hostId) => router.push(`/orchimera/${hostId}/cleanup`)) },
     { label: 'スマホ本体', onPress: () => router.push('/device-terminal') }
   ]
   return (

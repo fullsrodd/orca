@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { OrcaHubUpdater } from '../../modules/orca-hub-updater/src'
 import type { UnvalidatedRpcRequestPort } from '../transport/rpc/unvalidated-rpc-request-port'
 import { requestOrchimera } from '../orchimera/orchimera-request'
