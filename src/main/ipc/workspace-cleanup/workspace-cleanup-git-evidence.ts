@@ -1,3 +1,4 @@
+import { stat } from 'node:fs/promises'
 import { getStatus } from '../../git/source-control/status/status-read'
 import { gitExecFileAsync } from '../../git/command-runner/git-exec-file'
 import type { GitStatusResult } from '../../../shared/git/status/git-status-types'
@@ -60,6 +61,20 @@ export function createEmptyWorkspaceCleanupGitEvidence(): WorkspaceCleanupGitEvi
   }
 }
 
+/** Only a definite ENOENT counts: an unreadable or slow path stays a git-status risk. */
+async function isMissingLocalCheckout(path: string): Promise<boolean> {
+  try {
+    await stat(path)
+    return false
+  } catch (error) {
+    return isRecord(error) && error.code === 'ENOENT'
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
 export async function readWorkspaceCleanupGitEvidence(
   worktree: Worktree,
   repo: Repo,
@@ -86,6 +101,15 @@ export async function readWorkspaceCleanupGitEvidence(
       ...createEmptyWorkspaceCleanupGitEvidence(),
       blockers: ['git-status-error']
     }
+  }
+  // Orchimera: git itself reports the checkout gone, so no files can be lost, and removal keeps
+  // unmerged branches (`branch -d`).
+  if (
+    !worktree.locked &&
+    !worktree.isMainWorktree &&
+    (worktree.prunable === true || (await isMissingLocalCheckout(worktree.path)))
+  ) {
+    return { ...createEmptyWorkspaceCleanupGitEvidence(), clean: true, checkedAt }
   }
   const sharedLinkPaths = getWorktreeSharedLinkPaths(repo)
 
