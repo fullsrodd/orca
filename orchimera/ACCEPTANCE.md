@@ -61,16 +61,16 @@
 | 34 | 自宅 serve で dot Bot の Automation が dispatch される | 本家Bots Automations（`--environment <自宅>` … | 未確認 |  | 実機未確認 |
 | 35 | 自宅 serve で plugin の worker が常駐し続ける | 本家 plugin host（自宅 serve）＋`orchimera-task… | 未確認 |  | 実機未確認 |
 | 36 | Mac が止まっている間の通知が本人に届く | 本家通知（自宅 serve）＋ペアリング済みスマホ | 未確認 |  | 未着手 |
-| 37 | 先回り材料を案件状態へ変換 | `orchimera-dot-planning` | 部品導入済み・MCP応答確認 | orchimera-dot-planning MCP が tools/list に2道具を返す。実材料からの状態変換は未確認 | 部品済み |
+| 37 | 先回り材料を案件状態へ変換 | `orchimera-dot-planning` | 実操作合格（stub） | dotのHome Chatから、取引先の原文「見積書を金曜までに送っていただけますか？」をsources_analyze_chat→sources_build_proactive_material（eligible）→dot_plan_case_transition（needs_user→add_then_set・通知あり）→orca bot item add/set で純正Item #2「取引先A様へ見積書を送る」が「対応が必要」に | 部品済み |
 | 38 | 定期チェック・案件追跡を自動実行 | 本家Bots Automations＋setup | 実操作合格（作成・ツール登録・手動実行、stub） | setup-dot-bot.mjs --apply で純正Automationsに「dot 先回りチェック」「dot 案件・担当追跡」を作成し、純正Botツールに orchimera-dot-planning を登録（bots/dot/.orca/bot-tools.json）。そのMCPを起動して dot_plan_case_transition・dot_reconcile_tracked_item を確認。定時実行の結果は未確認。`automations run` で「dot 案件・担当追跡」の run 2 が completed、追跡指示がdotのBot会話としてClaudeに届いた（stub）。実LLMでの Items 更新は未確認 | 部品済み |
-| 39 | 担当workerを完了条件まで追跡 | 本家Items＋planning | 未確認 |  | 部品済み |
+| 39 | 担当workerを完了条件まで追跡 | 本家Items＋planning | 実操作合格（stub） | dotからorchestration worker-start --item 2 で担当workerを起動し項目に結び付け（linkedItem #2）。dot_reconcile_tracked_item: 稼働中→継続、不明→終了扱いせず継続、完了だが条件未確認→follow_up、条件確認済み→done | 部品済み |
 | 40 | 旧dot Items/案件履歴を移す | `scripts/migrate-dot-history.mjs`＋認可されたB… | 合格（移す対象0件を確認） | 本人のMac全体（find・Spotlight）に旧dotの dot-items.json・dot-cases.json が0件。本番dotは会話をCodex側に持ち旧Items/案件ファイルを作っていない。移行道具は欠落を0件と誤魔化さず止まる設計で、テスト10件合格 | 実装中 |
 | 41 | dotの音声通話 | `dot-bots-bridge`＋既存voice-bridge | 部品導入済み（通信路は確認） | 音声アダプタが使う bots.list/agentSession.history/send が候補で応答（#42と同じ経路）。実通話・voice-bridge差替えは未確認 | 部品済み |
 | 42 | `⌥Space`からdotへ質問 | `dot-bots-bridge` macOS補助部品 | 一部実操作（通信路） | quick-ask-rpc.mjs が候補の runtime socket で純正dotの Home Chat へ送信し receipt を得て、Claude入力に届き、history で返答を読めた（stub）。⌥Space のパネル表示・キー操作は未確認（画面に出すため） | 部品済み |
 | 43 | AI社員をBotとして使う | 本家Bots | 実操作合格（stub） | 本人の実AI社員「秘書」（唯一）の写しを migrate-employees-to-bots.mjs で候補へ移し、純正Bots欄に「秘書」。SOUL.mdに使命・役割・作業プロジェクト。Home Chatで送信が届き返答 | 部品済み |
 | 44 | 旧dot会話履歴（`dot-messages.jsonl`）を失わない | `scripts/dot-history-bundle.mjs`・`script… | 合格（失う対象0件を確認） | dot-messages.jsonl は本人のMac全体で0件。dotの記憶（人物15・案件17・日次11）は12/2から ~/.orca/bots/dot/memory にBot形式で存在。原本バイト保存の道具はテスト合格 | 部品済み |
-| 45 | 期限リマインド・朝夕ダイジェスト・TaskGod期限の案件化を常駐で知らせる | `orchimera-taskgod` のworker（`worker/dead… | 未確認 |  | 実装中（TaskGod期限のみ部品済み） |
-| 46 | dotの返事の生成UI（選択肢・一覧・承認）にPC・スマホで1回だけ答える | 本体画面・Hub（実装経路は本人判断） | 未確認 |  | 未着手 |
+| 45 | 期限リマインド・朝夕ダイジェスト・TaskGod期限の案件化を常駐で知らせる | `orchimera-taskgod` のworker（`worker/dead… | 実操作合格（偽TaskGod） | 偽TaskGodの期限付きタスク3件で、鳴動オン後に通知「【あと2時間の期限】見積書を先方へ送る・契約書に押印して返送／【明日までの期限】請求書の確認」。鳴動オン以前に越えた段は鳴らさない。朝夕ダイジェストは時刻条件のため未観測 | 実装中（TaskGod期限のみ部品済み） |
+| 46 | dotの返事の生成UI（選択肢・一覧・承認）にPC・スマホで1回だけ答える | 本体画面・Hub（実装経路は本人判断） | 実操作合格（PC、stub） | dotの質問（選択肢2つ・推奨に星）が純正Itemと通知「dot から質問があります」に出て、「標準プラン 30万円」を選ぶと項目が進行中になり、質問は「Answered 標準プラン 30万円」へ変わって再回答できない。dotに回答が届く。スマホ側は#62以降 | 未着手 |
 | 47 | PCのdot画面（会話ルーム・送信・作業/案件/予定済みタブ・カスタマイズ・エージェント切替・MCP管理） | 本家Bots | 一部実操作 | 純正Bots画面（会話・Items・オートメーション）を操作。案件/予定タブ相当は純正Items/Automationsで代替するかは未確認 | 実機未確認 |
 | 48 | このPCをdotのホストへ貸し出す | 本家Bots（仮説） | 未確認 |  | 実機未確認 |
 
@@ -78,12 +78,12 @@
 
 | # | 入口・目的 | 移行先 | この候補の状態 | 証拠 | 旧表の状態 |
 |---|---|---|---|---|---|
-| 49 | TaskGod「AI実行」を受ける | `orchimera-taskgod` | 部品導入済み（停止モード） | 隔離のため mode=off で起動。実行は未確認 | 部品済み |
+| 49 | TaskGod「AI実行」を受ける | `orchimera-taskgod` | 実操作合格（偽TaskGod） | 受け口がinboxの依頼を claim→隔離repoに端末Claudeを起動（依頼文を引数で渡す）→started報告→台帳bindTo。本物のTaskGodには接続しない | 部品済み |
 | 50 | 共通台帳を読む・置く・状態更新 | `taskgod-ledger` MCP | 実操作合格（記録型スタブ台帳） | 候補の taskgod-ledger MCP を feat-a の会話として起動し、ledger_where（workspace:<instanceId>で照会）・ledger_search・ledger_place(executionOf)・ledger_state が候補の worker 経由・トークン付きで台帳APIへ届いた。必須引数漏れで「items/undefined」へ送る旧来の欠陥を拒否に修正。実TaskGodへの書込は未実施（外部送信のため） | 部品済み |
 | 51 | 台帳パネル・セッション表示 | `orchimera-taskgod` 右サイドバーのパネル「このワークスペース… | 実操作合格（stub台帳） | 右サイドバー「このワークスペースの仕事」で台帳context/overviewを表示、悪意ある題名は文字のまま（XSS無し）。wt2 ID対応を修正 | 部品済み |
 | 52 | チーム/ソロオーケストレーション | 本家＋フック | 未確認 |  | 実機未確認 |
 | 53 | API一時エラー後に自動再開 | `orchimera-agent-care` | 部品導入済み | orchimera-agent-care が候補で running | 部品済み |
-| 54 | Claude評価アンケートで短文が消えない | `orchimera-agent-care` | 部品導入済み | 同上 | 部品済み |
+| 54 | Claude評価アンケートで短文が消えない | `orchimera-agent-care` | 実操作合格 | 端末Claudeの環境に CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY=1（agent-care） | 部品済み |
 | 55 | アプリ停止・フリーズ時に復旧 | 外部keepalive更新 | 判定を候補で確認（dry-run） | keepaliveの写しを候補の隔離userDataへ向けdry-run: 生存pidを検出。候補は / に404を返すため旧判定では「無応答」になり誤再起動する欠陥を発見し、HTTPステータスが返れば応答ありに直す差し替えを cutover/update-keepalive.py に追加（往復確認済み）。凍結400秒→restart、停止→open、本人終了→何もしない。本番keepaliveは未変更 | 部品済み |
 | 56 | 会話を別のワークスペースへ移す | 本体（実装経路は本人判断） | 未確認 |  | 未着手 |
 | 57 | ホストのエージェントCLIに別端末からサインイン・反映用の終了・起動補正 | 本体（実装経路は本人判断） | 未確認 |  | 未着手 |
