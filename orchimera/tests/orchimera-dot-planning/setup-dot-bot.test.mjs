@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict'
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 
-const setup = new URL('../../scripts/setup-dot-bot.mjs', import.meta.url).pathname
-const officialApp = '/Users/furutanidaiki/orca/builds.noindex/official-orca-1.4.286/Orca.app'
+const setup = fileURLToPath(new URL('../../scripts/setup-dot-bot.mjs', import.meta.url))
+// A throwaway .app shape: the script only checks that its executable exists.
+const officialApp = join(mkdtempSync(join(tmpdir(), 'setup-dot-bot-app-')), 'orca-app-fixture')
+mkdirSync(join(officialApp, 'Contents', 'MacOS'), { recursive: true })
+writeFileSync(join(officialApp, 'Contents', 'MacOS', 'Orca'), '')
 
 const fakeOrca = `#!/usr/bin/env node
 const fs = require('node:fs')

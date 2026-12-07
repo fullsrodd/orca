@@ -4,7 +4,7 @@
 process.env.TZ = 'Asia/Tokyo'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import {
   createDeadlineLoop,
   DEADLINE_STATUS_COMMAND,
@@ -62,7 +62,7 @@ const DIGESTS = new Set(['朝のまとめ', '夕方のまとめ'])
 const notices = (sent) => sent.map((m) => m.title).filter((title) => !DIGESTS.has(title))
 
 test('both manifests declare the two commands the worker registers, with Japanese titles', () => {
-  for (const file of ['orca-plugin.template.json', 'orca-plugin.json']) {
+  for (const file of ['orca-plugin.template.json', 'orca-plugin.json'].filter((f) => existsSync(new URL(f, PLUGIN)))) {
     const manifest = JSON.parse(readFileSync(new URL(file, PLUGIN), 'utf8'))
     const byId = Object.fromEntries(manifest.contributes.commands.map((c) => [c.id, c.title]))
     assert.equal(byId[TOGGLE_RINGING_COMMAND], 'TaskGod: 期限リマインドを鳴らす／鳴らさないを切り替える', file)

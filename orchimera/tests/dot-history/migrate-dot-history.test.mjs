@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, writeFile, readFile, access, rm, symlink, chmod } from 'node:fs/promises'
@@ -99,7 +100,7 @@ test('書込ロックとシンボリックリンク先への書込を拒否す�
 test('CLI既定はdry-runで書き込まない', async (t) => {
   const f = await fixture(t)
   const cli = new URL('../../scripts/migrate-dot-history.mjs', import.meta.url)
-  const result = spawnSync(process.execPath, [cli.pathname, '--source', f.source, '--output', f.output], { encoding: 'utf8' })
+  const result = spawnSync(process.execPath, [fileURLToPath(cli), '--source', f.source, '--output', f.output], { encoding: 'utf8' })
   assert.equal(result.status, 0, result.stderr)
   assert.equal(JSON.parse(result.stdout).mode, 'dry-run')
   assert.deepEqual(JSON.parse(result.stdout).messages, { name: 'dot-messages.jsonl', present: false })

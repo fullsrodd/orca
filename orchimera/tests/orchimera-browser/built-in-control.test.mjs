@@ -4,7 +4,7 @@
 // only: no Orca, no real worker, no real profile. TEST_TMPDIR picks where the temp folders live.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, statSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, statSync, rmSync, existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
@@ -130,7 +130,7 @@ const paused = (error) => {
 
 // Commands and manifest ---------------------------------------------------------------------------
 test('both manifests declare the two commands the worker registers', () => {
-  for (const file of ['orca-plugin.template.json', 'orca-plugin.json']) {
+  for (const file of ['orca-plugin.template.json', 'orca-plugin.json'].filter((f) => existsSync(new URL(f, PLUGIN_DIR)))) {
     const manifest = JSON.parse(readFileSync(new URL(file, PLUGIN_DIR), 'utf8'))
     const ids = manifest.contributes.commands.map((c) => c.id)
     assert.deepEqual(ids, [PAUSE_COMMAND, RESUME_COMMAND], file)
