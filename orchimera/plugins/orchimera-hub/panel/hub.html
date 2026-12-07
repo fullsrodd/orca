@@ -1,0 +1,39 @@
+<!-- 「Hub」: the Hub build the phone reported, beside the one published for its in-app updater. textContent only. -->
+<style>
+  body { margin: 0; font: 13px/1.5 var(--orca-font-sans, system-ui, sans-serif); color: var(--orca-foreground, CanvasText); background: var(--orca-background, Canvas); }
+  #root { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .muted { color: var(--orca-muted-foreground, GrayText); font-size: 12px; }
+  .row { border: 1px solid var(--orca-border, GrayText); border-radius: 6px; padding: 6px 10px; }
+</style>
+<div id="root" aria-live="polite"></div>
+<script>
+;(function () {
+  'use strict'
+  var api = window.orca
+  var root = document.getElementById('root')
+  function el(tag, className, content) {
+    var node = document.createElement(tag)
+    if (className) node.className = className
+    if (content !== undefined && content !== null) node.textContent = String(content)
+    return node
+  }
+  function line(title, build, extra) {
+    var row = el('div', 'row')
+    row.appendChild(el('div', null, title))
+    row.appendChild(el('div', 'muted', build ? (build.versionName || '') + ' (' + build.versionCode + ')' + (extra || '') : 'まだありません'))
+    return row
+  }
+  function show(state) {
+    root.replaceChildren(el('div', null, 'Orchimera Hub'))
+    var reported = state && state.reported
+    var published = state && state.published
+    root.appendChild(line('スマホが使っているビルド', reported, reported && reported.at ? ' · ' + new Date(reported.at).toLocaleString() : ''))
+    root.appendChild(line('公開中のビルド', published))
+    if (reported && published) {
+      root.appendChild(el('div', 'muted', published.versionCode > reported.versionCode ? 'スマホのアプリ内更新で新しいビルドに上げられます。' : 'スマホは公開中のビルドです。'))
+    }
+  }
+  if (!api || !api.plugin) { root.textContent = 'この画面はOrcaの中で開いてください。'; return }
+  Promise.resolve(api.plugin.request('hub.read', undefined, { timeoutMs: 10000 })).then(show, function () { show(null) })
+})()
+</script>

@@ -115,6 +115,10 @@ export function createTaskGodClient(orca, options = {}) {
     if (opts.body !== undefined) {
       headers['Content-Type'] = 'application/json'
     }
+    // Only the person's own screen (the phone's ledger) sends as the person; agent tools never do.
+    if (opts.asPerson) {
+      headers['X-Ledger-As'] = 'person'
+    }
     if (opts.actor) {
       headers['X-Ledger-Agent'] = opts.actor.agent
       headers['X-Ledger-Session'] = opts.actor.session

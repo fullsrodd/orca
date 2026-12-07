@@ -58,7 +58,7 @@ export async function openRequest({ list, workspaces, openWorkspace }, input) {
   return { ok: true }
 }
 
-export function registerRequestsPanel(orca, status) {
+export function registerRequestsPanel(orca, status, extraAttention = () => []) {
   if (typeof orca.panels?.handle !== 'function') {
     return false
   }
@@ -69,5 +69,26 @@ export function registerRequestsPanel(orca, status) {
   }
   orca.panels.handle(REQUESTS_READ, () => readRequests(deps))
   orca.panels.handle(REQUESTS_OPEN, (input) => openRequest(deps, input))
+  // Reached from a paired phone through the host's orchimera.request.
+  orca.panels.handle('mobile.attention.list', () => {
+    const snapshot = attentionSnapshot(deps.list())
+    const more = extraAttention()
+    return { ...snapshot, items: [...snapshot.items, ...more].map((item, order) => ({ ...item, order })) }
+  })
   return true
 }
+
+/** The phone's request inbox (attention-inbox snapshot shape): each open handoff, built-in or Chrome. */
+export function attentionSnapshot(rows, now = Date.now) {
+  const items = rows.map((row, order) => ({
+    id: `browser:${text(row.pageId, 128)}`,
+    kind: String(row.pageId).startsWith('chrome:') ? 'chrome-handoff' : 'browser-handoff',
+    reason: text(row.reason),
+    createdAt: row.since,
+    order,
+    target: { kind: 'browser-page', browserPageId: text(row.pageId, 128) },
+    ...(row.worktreeId ? { worktreeId: text(row.worktreeId, 8192) } : {})
+  }))
+  return { revision: items.reduce((latest, item) => Math.max(latest, item.createdAt), 0) || now(), items }
+}
+

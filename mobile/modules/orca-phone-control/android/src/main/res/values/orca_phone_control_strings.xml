@@ -1,0 +1,4 @@
+<resources>
+  <string name="orca_phone_control_label">Orchimera AI操作</string>
+  <string name="orca_phone_control_description">Orchimera のAIが、あなたの許可した操作だけを行うために使います。画面の内容を読み取り、タップや入力などは毎回このスマホに出る確認カードであなたが許可したときだけ実行します。送信・購入・削除にあたる操作はAIからは行いません。</string>
+</resources>

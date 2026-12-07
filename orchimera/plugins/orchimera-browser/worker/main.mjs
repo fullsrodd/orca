@@ -2,6 +2,9 @@
 // and the relay to the person's own Chrome (the Orchimera extension through native messaging).
 import { registerRequestsPanel } from './requests-panel.mjs'
 import { registerChromeViewPanel } from './chrome-view-panel.mjs'
+import { MacRelay, macProbes } from './computer/mac-relay.mjs'
+import { runOrca } from './orca-cli.mjs'
+import { spawn } from 'node:child_process'
 import { acquireSocketOwners } from '../shared/socket-owner.mjs'
 import { chromeRelaySocketPath, ensureWorkerSocketDir, workerSocketPath } from '../shared/socket-path.mjs'
 import { ChromeRelayService } from './chrome/service.mjs'
@@ -140,8 +143,9 @@ export default async function activate(orca, deps = {}) {
     }
   })
   service.subscribe({ pagesChanged: () => void showStatus() })
-  registerRequestsPanel(orca, status)
+  registerRequestsPanel(orca, status, () => macRelay.attention())
   registerChromeViewPanel(orca, { commands, service })
+  const macRelay = registerMacRelay(orca, deps.macRelay)
   production.start()
   if (orca.commands?.register) {
     registerBuiltInControl(orca, { path: controlPath, onChange: showStatus })
@@ -151,6 +155,11 @@ export default async function activate(orca, deps = {}) {
 
   const handlers = {
     ping: async () => ({ ok: true, chrome: service.isConnected() }),
+    // The MCP's computer_handoff: waits (up to 10 minutes) for the person to hand the app back.
+    'computer-handoff': async ({ app, reason, kind, worktreeId }) => {
+      if (typeof app !== 'string' || !app.trim()) return { ok: false, error: 'app is required' }
+      return { ok: true, result: await macRelay.handoff({ app, reason, kind, worktreeId }) }
+    },
     handoff: async ({ pageId, reason, worktreeId }) => {
       await notifyHandoff(pageId, reason, typeof worktreeId === 'string' ? worktreeId : undefined)
       return { ok: true }
@@ -228,3 +237,56 @@ export default async function activate(orca, deps = {}) {
   }
   void showStatus()
 }
+
+const RELAY_ON = 'computer.relay.on'
+const RELAY_OFF = 'computer.relay.off'
+
+/** The Mac-app relay: the person's switch (plugin storage), the phone's handlers and the agent gate. */
+function registerMacRelay(orca, overrides = {}) {
+  let enabled = false
+  let caffeinate = null
+  const relay = new MacRelay({
+    runOrca,
+    probes: macProbes,
+    enabled: () => enabled,
+    // Keeps the Mac from idle-sleeping while an app waits for the person; ends with the last handoff.
+    awake: (on) => {
+      if (on && !caffeinate) {
+        caffeinate = spawn('/usr/bin/caffeinate', ['-i', '-w', String(process.pid)], { stdio: 'ignore' })
+        caffeinate.on('exit', () => (caffeinate = null))
+      } else if (!on && caffeinate) {
+        caffeinate.kill()
+        caffeinate = null
+      }
+    },
+    notify: (title, body) => orca.host.call('notifications.show', { title, body }).catch(() => {}),
+    ...overrides
+  })
+  void orca.host
+    .call('storage.get', { key: 'macRelayEnabled' })
+    .then((stored) => (enabled = stored?.value === true))
+    .catch(() => {})
+  const setEnabled = async (value) => {
+    enabled = value
+    await orca.host.call('storage.set', { key: 'macRelayEnabled', value }).catch(() => {})
+    await orca.host
+      .call('notifications.show', {
+        title: value ? 'スマホから Mac のアプリを操作できます' : 'Mac のアプリ中継を切りました',
+        body: value ? 'AI が渡したアプリと、AI が使っているアプリをスマホで見て操作できます。' : 'スマホからは Mac のアプリを見られません。'
+      })
+      .catch(() => {})
+  }
+  if (orca.commands?.register) {
+    orca.commands.register(RELAY_ON, () => setEnabled(true))
+    orca.commands.register(RELAY_OFF, () => setEnabled(false))
+  }
+  orca.panels.handle('mobile.computer.windowcast', (input) => relay.windowcast(String(input?.targetId ?? ''), input ?? {}))
+  orca.panels.handle('mobile.computer.control', (input) => {
+    const action = input?.action
+    return relay.control(String(input?.targetId ?? ''), action === 'pause' || action === 'resume' ? action : 'read')
+  })
+  orca.panels.handle('mobile.computer.input', (input) => relay.input(String(input?.targetId ?? ''), input?.input))
+  orca.hooks?.on('agent.tool.before', async (event, next) => (await relay.gateAgentTool(event)) ?? next(event))
+  return relay
+}
+

@@ -35,6 +35,10 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
     ]
   }),
   prefixRpcMethodGroup(
+    ['orchimera.'],
+    async () => (await import('./orchimera/orchimera-request')).ORCHIMERA_REQUEST_METHODS
+  ),
+  prefixRpcMethodGroup(
     ['updater.'],
     async () => (await import('./updater/updater')).UPDATER_METHODS
   ),

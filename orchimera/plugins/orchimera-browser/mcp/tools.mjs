@@ -554,6 +554,28 @@ export function createTools(deps = {}) {
         }
         return text(await waitForPerson(pageId, reason, listBuiltIn, { tellWorker, dialogOpen, timing: deps.handoffTiming }))
       }
+    },
+    {
+      name: 'computer_handoff',
+      description:
+        'Hand a Mac app (driven by computer use) to the user for a step only a person can do: a login, a password, two-factor authentication, a macOS permission or password dialog, or the final confirmation before a payment, order or send. ' +
+        "Pauses computer use on that app, notifies the user's phone and desktop with the reason, lets them operate the app's window from their phone, and waits until they hand it back (resumed) or 10 minutes pass (still_waiting). " +
+        'On still_waiting, call it again for the same app to keep waiting; the user is not notified twice. Never type passwords or codes yourself.',
+      schema: {
+        app: { type: 'string', description: 'The app as you pass it to `orca computer` (bundle id or name)' },
+        reason: { type: 'string', description: 'What the user needs to do, one short sentence in their language.' },
+        kind: { type: 'string', enum: ['login', 'two-factor', 'permission', 'confirm', 'other'], description: 'What kind of step this is' }
+      },
+      required: ['app', 'reason'],
+      run: async ({ app, reason, kind }) => {
+        const reply = await worker({ op: 'computer-handoff', app, reason, kind, worktreeId: agentContext().ORCA_WORKTREE_ID }, 11 * 60_000)
+        if (!reply?.ok) throw new Error(reply?.error ?? 'computer_handoff failed')
+        return text(
+          reply.result.outcome === 'resumed'
+            ? 'resumed: the user handed the app back. Read the app again (get-app-state) to check the step is done.'
+            : 'still_waiting: no hand-back for 10 minutes. Call computer_handoff again to keep waiting (the user is not notified twice).'
+        )
+      }
     }
   ]
   // ctx.signal (server.mjs): the call's cancel signal, carried to every CLI and relay call above.

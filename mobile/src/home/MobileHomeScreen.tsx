@@ -1,3 +1,4 @@
+import { OrchimeraHubStrip, isOrchimeraHubBuild } from '../orchimera/OrchimeraHubStrip'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -223,6 +224,13 @@ export function MobileHomeScreen() {
     // Agent rows swipe; no gesture root sits above Home.
     <GestureHandlerRootView style={styles.fill}>
       <SafeAreaView style={styles.container} edges={['top']}>
+        {isOrchimeraHubBuild() ? (
+          <OrchimeraHubStrip
+            clients={allClients}
+            primaryHostId={data.connectedHosts[0]?.id ?? null}
+            onOpenBots={() => selectTab('bots')}
+          />
+        ) : null}
         <View style={styles.fill}>
           {HOME_TABS.map((id) =>
             visitedTabs.has(id) ? (

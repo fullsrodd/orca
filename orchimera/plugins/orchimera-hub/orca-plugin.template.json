@@ -1,0 +1,16 @@
+{
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "orchimera-hub",
+  "name": "Orchimera Hub",
+  "version": "0.1.0",
+  "description": "スマホの Orchimera Hub が報告したビルドと、Mac で公開した最新ビルドを並べて見せます。",
+  "author": { "name": "Walkers" },
+  "engines": { "orca": ">=1.4.276" },
+  "pluginApi": 1,
+  "main": "worker/main.mjs",
+  "capabilities": [],
+  "contributes": {
+    "panels": [{ "id": "hub", "title": "Hub", "icon": "smartphone", "entry": "panel/hub.html" }]
+  }
+}

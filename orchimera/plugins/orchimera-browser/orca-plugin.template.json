@@ -22,6 +22,14 @@
       {
         "id": "browser.builtIn.resume",
         "title": "ブラウザ: 内蔵ブラウザのAI操作を再開する（AIに戻す）"
+      },
+      {
+        "id": "computer.relay.on",
+        "title": "Mac アプリ中継: スマホからの操作を許可"
+      },
+      {
+        "id": "computer.relay.off",
+        "title": "Mac アプリ中継: スマホからの操作を止める"
       }
     ],
     "statusBarItems": [
@@ -56,6 +64,11 @@
         "title": "Chrome",
         "icon": "globe",
         "entry": "panel/chrome-view.html"
+      }
+    ],
+    "hooks": [
+      {
+        "event": "agent.tool.before"
       }
     ]
   },
