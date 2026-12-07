@@ -54,6 +54,21 @@ def apply_orchimera_defaults(data_path):
     settings = data.setdefault('settings', {})
     for key, value in ORCHIMERA_SETTINGS.items():
         settings.setdefault(key, value)
+    # The sidebar's status groups in Orchimera's order (SBR-13): needs a look, in progress, todo,
+    # the person's own statuses, then done. Unknown ids are kept, only reordered.
+    ui = data.setdefault('ui', {})
+    statuses = ui.get('workspaceStatuses')
+    if isinstance(statuses, list) and statuses:
+        first = ['in-review', 'in-progress', 'todo']
+        rank = lambda s: first.index(s.get('id')) if s.get('id') in first else (99 if s.get('id') == 'completed' else 50)
+        ui['workspaceStatuses'] = sorted(statuses, key=rank)
+    else:
+        ui['workspaceStatuses'] = [
+            {'id': 'in-review', 'label': 'In review', 'color': 'conductor-review', 'icon': 'conductor-review'},
+            {'id': 'in-progress', 'label': 'In progress', 'color': 'conductor-progress', 'icon': 'conductor-progress'},
+            {'id': 'todo', 'label': 'Todo', 'color': 'neutral', 'icon': 'circle'},
+            {'id': 'completed', 'label': 'Done', 'color': 'conductor-done', 'icon': 'conductor-done'},
+        ]
     tmp = data_path + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as f:
         json.dump(data, f)

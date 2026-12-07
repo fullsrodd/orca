@@ -2,7 +2,6 @@ import React from 'react'
 import { FolderMinus, House, Server, ServerOff, Star, Trash2 } from 'lucide-react'
 
 import { ProjectPeekPopover } from '@/components/repo/project-peek/ProjectPeekPopover'
-import { RepoMark } from '@/components/repo/RepoMark'
 import { DetachedHeadBadge } from '@/components/source-control/DetachedHeadBadge'
 import { Badge } from '@/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -58,9 +57,10 @@ export function WorktreeCardRepoChip({
           }
         }}
         onFocus={hover?.onFocus}
-        className="inline-flex size-4 shrink-0 items-center justify-center rounded-[4px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        // Orchimera: the project as plain text, no colored chip (owner's choice, 2026-11-02).
+        className="inline-flex max-w-[7rem] shrink-0 items-center truncate text-[11px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <RepoMark repo={repo} />
+        {repo.displayName}
       </button>
     </ProjectPeekPopover>
   )
