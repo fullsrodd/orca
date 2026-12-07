@@ -1,10 +1,10 @@
-// Orchimera host extension: before a Claude chat moves to another local workspace, put a copy of its
-// transcript in that workspace's Claude project bucket, where Claude (and Orca's adoption) resumes it.
+// Orchimera host extension: before a Claude or Codex chat moves to another local workspace, put a copy
+// of its transcript under a new id recording that workspace, where the agent (and Orca's adoption) resumes it.
 import { ipcMain } from 'electron'
 import { randomUUID } from 'node:crypto'
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, realpath, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import type { Store } from '../../persistence/loading-store/store'
 import { isTrustedUIRenderer } from '../ui'
@@ -53,6 +53,57 @@ function renamedTranscript(text: string, from: string, to: string, cwd: string):
     .join('\n')
 }
 
+/** A Codex rollout under a new thread id, recording the destination as every turn's cwd. */
+export function renamedCodexRollout(text: string, to: string, cwd: string): string {
+  return text
+    .split('\n')
+    .map((line) => {
+      if (!line.trim()) {
+        return line
+      }
+      try {
+        const row: unknown = JSON.parse(line)
+        const payload = isRecord(row) ? row.payload : null
+        if (!isRecord(row) || !isRecord(payload)) {
+          return line
+        }
+        if (row.type === 'session_meta') {
+          return JSON.stringify({ ...row, payload: { ...payload, id: to, cwd } })
+        }
+        return row.type === 'turn_context' && typeof payload.cwd === 'string'
+          ? JSON.stringify({ ...row, payload: { ...payload, cwd } })
+          : line
+      } catch {
+        return line
+      }
+    })
+    .join('\n')
+}
+
+/** Codex finds a thread by the id in its rollout's name, beside the source in the same home. */
+async function copyCodexRollout(
+  sessionId: string,
+  worktreePath: string
+): Promise<ChatMovePrepareResult> {
+  const found = await resolveSessionFilePath('codex', sessionId).catch(() => null)
+  if (!found) {
+    return { ok: false, reason: 'not-found' }
+  }
+  const source = await realpath(found)
+  const info = await stat(source)
+  if (!info.isFile() || info.size > MAX_TRANSCRIPT_BYTES) {
+    return { ok: false, reason: 'too-large' }
+  }
+  const movedId = randomUUID()
+  const stamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-')
+  await writeFile(
+    join(dirname(source), `rollout-${stamp}-${movedId}.jsonl`),
+    renamedCodexRollout(await readFile(source, 'utf8'), movedId, worktreePath),
+    { flag: 'wx' }
+  )
+  return { ok: true, sessionId: movedId }
+}
+
 export function registerChatMoveHandlers(store: Store, ipc: IpcHandleRegistrar = ipcMain): void {
   ipc.handle(
     'chatMove:prepareClaudeTranscript',
@@ -73,6 +124,9 @@ export function registerChatMoveHandlers(store: Store, ipc: IpcHandleRegistrar =
       }
       if (!(await stat(parsed.worktreePath).catch(() => null))?.isDirectory()) {
         return { ok: false, reason: 'unknown-workspace' }
+      }
+      if (record.agent === 'codex') {
+        return copyCodexRollout(sessionId, parsed.worktreePath)
       }
       const bucket = encodeClaudeProjectPath(parsed.worktreePath)
       if (bucket.length > BUCKET_MAX) {

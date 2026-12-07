@@ -4,8 +4,9 @@ import type { ChatPopoutTarget } from '../../../shared/chat-popout/chat-popout-t
 export const chatPopoutApi = {
   open: (target: ChatPopoutTarget): Promise<boolean> =>
     ipcRenderer.invoke('chatPopout:open', target),
-  /** Copies a Claude chat's transcript into another workspace's project bucket before a move. */
-  prepareClaudeMove: (args: {
+  /** Copies a Claude or Codex chat's transcript, recording another workspace, before a move. */
+  prepareChatMove: (args: {
+    agent: 'claude' | 'codex'
     sessionId: string
     toWorktreeId: string
   }): Promise<{ ok: true; sessionId: string } | { ok: false; reason: string }> =>

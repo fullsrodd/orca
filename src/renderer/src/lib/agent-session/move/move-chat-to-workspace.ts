@@ -1,5 +1,5 @@
-// Orchimera host extension: moves a Claude chat to another local workspace. The transcript is copied
-// into the destination's project bucket under a new id (main), then resumed there through AI Vault's
+// Orchimera host extension: moves a Claude or Codex chat to another local workspace. The transcript is copied
+// under a new id recording the destination (main), then resumed there through AI Vault's
 // resume-in-chat path; the source chat's tab closes and its conversation stays in history.
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
@@ -22,7 +22,7 @@ export async function moveChatToWorkspace(move: ChatMove): Promise<void> {
   const source = before?.sessions.find(
     (row) => !row.subagent && row.structuredSession?.sessionId === move.sessionId
   )
-  if (!source || source.agent !== 'claude') {
+  if (!source || (source.agent !== 'claude' && source.agent !== 'codex')) {
     toast.error(
       translate(
         'chatMove.notSaved',
@@ -31,7 +31,8 @@ export async function moveChatToWorkspace(move: ChatMove): Promise<void> {
     )
     return
   }
-  const prepared = await window.api.chatPopout.prepareClaudeMove({
+  const prepared = await window.api.chatPopout.prepareChatMove({
+    agent: source.agent,
     sessionId: source.sessionId,
     toWorktreeId: move.toWorktreeId
   })
