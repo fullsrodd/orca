@@ -1,0 +1,214 @@
+// Plugin worker: owns what only the host API can do (notifications, status bar) for the MCP servers,
+// and the relay to the person's own Chrome (the Orchimera extension through native messaging).
+import { acquireSocketOwners } from '../shared/socket-owner.mjs'
+import { chromeRelaySocketPath, ensureWorkerSocketDir, workerSocketPath } from '../shared/socket-path.mjs'
+import { ChromeRelayService } from './chrome/service.mjs'
+import { ChromeCommands } from './chrome/commands.mjs'
+import { wireProductionSites } from './chrome/production-sites.mjs'
+import { writeLauncher } from './chrome/install.mjs'
+import { builtInControlPath, isStopped, readBuiltInControl, registerBuiltInControl } from './built-in-control.mjs'
+import { PAGE_WORKTREES_FILE } from './chrome/page-worktrees.mjs'
+import { dirname, join } from 'node:path'
+
+const CHROME_METHODS = new Set([
+  'status', 'pages', 'open', 'claim', 'navigate', 'back', 'snapshot', 'screenshot', 'click', 'fill',
+  'type', 'select', 'check', 'scroll', 'press', 'wait', 'close', 'handoff'
+])
+
+/** Line-JSON connection handler: one request per line, one reply line each, in any order. */
+function lineConnection(handle) {
+  return (socket) => {
+    let buffer = ''
+    socket.setEncoding('utf8')
+    socket.on('data', (chunk) => {
+      buffer += chunk
+      let end
+      while ((end = buffer.indexOf('\n')) >= 0) {
+        const line = buffer.slice(0, end)
+        buffer = buffer.slice(end + 1)
+        void (async () => {
+          let reply
+          try {
+            reply = await handle(JSON.parse(line))
+          } catch (error) {
+            reply = { ok: false, error: error instanceof Error ? error.message : String(error), code: error?.code }
+          }
+          if (!socket.destroyed) socket.write(`${JSON.stringify(reply)}\n`)
+        })()
+      }
+    })
+    socket.on('error', () => {})
+  }
+}
+
+// The host awaits activate() and, on shutdown, calls the named deactivate() export.
+let teardown = null
+
+export async function deactivate() {
+  const run = teardown
+  teardown = null
+  if (run) await run()
+}
+
+/**
+ * The status bar's "本人待ち" pages: alerted once, cleared per page when its wait ends.
+ * builtInStopped(): whether the built-in browser's AI actions are stopped (shown first).
+ */
+export function handoffStatus(orca, isConnected, builtInStopped = () => false) {
+  const handing = new Map()
+  const showStatus = async () => {
+    const count = handing.size
+    const chrome = isConnected()
+    const stopped = builtInStopped()
+    const base = count ? `ブラウザ: 本人待ち ${count}` : chrome ? 'ブラウザ: Chrome' : 'ブラウザ'
+    const tooltip = count ? [...handing.values()].join('\n') : chrome ? '本人の Chrome とつながっています' : 'Orchimera ブラウザ道具（Chrome 未接続）'
+    await orca.host
+      .call('statusBar.update', {
+        id: 'browser-status',
+        text: stopped ? (count ? `ブラウザ: 内蔵AI停止中・本人待ち ${count}` : 'ブラウザ: 内蔵AI停止中') : base,
+        tone: count || stopped ? 'warning' : 'neutral',
+        tooltip: stopped ? `内蔵ブラウザのAI操作は止まっています（〈AIに戻す〉で再開）。\n${tooltip}` : tooltip
+      })
+      .catch((error) => orca.log(`statusBar.update failed: ${error.message}`))
+  }
+  return {
+    showStatus,
+    notify: async (pageId, reason) => {
+      handing.set(pageId, reason)
+      await showStatus()
+      const shown = await orca.host
+        .call('notifications.show', { title: 'ブラウザで操作をお願いします', body: reason })
+        .catch((error) => ({ error: error.message }))
+      orca.log(`handoff ${pageId}: notified ${JSON.stringify(shown)}`)
+    },
+    // Back in the bar with no second notification.
+    waiting: async (pageId, reason) => {
+      if (handing.get(pageId) === reason) return
+      handing.set(pageId, reason)
+      await showStatus()
+    },
+    end: async (pageId) => {
+      if (handing.delete(pageId)) await showStatus()
+    }
+  }
+}
+
+// `deps` lets a test swap the production-site timer and the launcher writer.
+export default async function activate(orca, deps = {}) {
+  const wireSites = deps.wireProductionSites ?? wireProductionSites
+  const writeChromeLauncher = deps.writeLauncher ?? writeLauncher
+  // The person's stop for the built-in browser: one state file in this profile (built-in-control.mjs).
+  const controlPath = deps.builtInControlPath !== undefined ? deps.builtInControlPath : builtInControlPath(process.env)
+  const builtInStopped = () => isStopped(readBuiltInControl(controlPath))
+  // Tab ↔ workspace links kept next to it (page-worktrees.mjs); null keeps them in memory only.
+  const worktreesPath = deps.pageWorktreesPath !== undefined ? deps.pageWorktreesPath : controlPath ? join(dirname(controlPath), PAGE_WORKTREES_FILE) : null
+  const status = handoffStatus(orca, () => service.isConnected(), builtInStopped)
+  const { showStatus, notify: notifyHandoff, end: endHandoff } = status
+  const groupNames = new Map()
+
+  const production = wireSites({ getService: () => service, log: (m) => orca.log(m) })
+  const service = new ChromeRelayService({ log: (m) => orca.log(m), isProduction: (url) => commands.gate.isProduction(url) })
+  const commands = new ChromeCommands({
+    service,
+    productionSites: production.sites,
+    pageWorktreesPath: worktreesPath,
+    announce: ({ pageId, reason }) => void notifyHandoff(pageId, `${reason}（Chrome）`),
+    settled: (pageId) => void endHandoff(pageId),
+    waitEnded: (pageId) => void endHandoff(pageId),
+    waiting: ({ pageId, reason }) => void status.waiting(pageId, `${reason}（Chrome）`),
+    // The workspace's name titles its Chrome tab group, as in Orchimera.
+    groupLabel: async (worktreeId) => {
+      if (!groupNames.has(worktreeId)) {
+        const { workspaces = [] } = await orca.host.call('workspace.list', {})
+        for (const w of workspaces) groupNames.set(w.id, (w.name || w.branch || '').slice(0, 40))
+      }
+      return groupNames.get(worktreeId) || undefined
+    }
+  })
+  service.subscribe({ pagesChanged: () => void showStatus() })
+  production.start()
+  if (orca.commands?.register) {
+    registerBuiltInControl(orca, { path: controlPath, onChange: showStatus })
+  } else {
+    orca.log('commands API missing: the built-in browser stop commands are not registered')
+  }
+
+  const handlers = {
+    ping: async () => ({ ok: true, chrome: service.isConnected() }),
+    handoff: async ({ pageId, reason }) => {
+      await notifyHandoff(pageId, reason)
+      return { ok: true }
+    },
+    'handoff-end': async ({ pageId }) => {
+      await endHandoff(pageId)
+      return { ok: true }
+    },
+    chrome: async ({ method, params }) => {
+      if (!CHROME_METHODS.has(method)) {
+        return { ok: false, error: `unknown chrome method ${method}` }
+      }
+      try {
+        return { ok: true, result: await commands[method](params ?? {}) }
+      } catch (error) {
+        return { ok: false, code: error?.code ?? 'browser_error', error: error instanceof Error ? error.message : String(error) }
+      }
+    }
+  }
+
+  let stopping = false
+  let owned = null
+  const releaseOwned = async () => {
+    const current = owned
+    owned = null
+    if (current) await current.release()
+  }
+  const stopSelf = () => {
+    stopping = true
+    production.stop()
+    service.stop()
+  }
+
+  ensureWorkerSocketDir()
+  const socketPath = workerSocketPath()
+  const relayPath = chromeRelaySocketPath()
+  // Sockets are claimed without displacing a live worker; a failed start unwinds all of it.
+  let started = null
+  teardown = async () => {
+    stopSelf()
+    await started?.catch(() => {})
+    await releaseOwned()
+  }
+  started = acquireSocketOwners([
+    {
+      path: socketPath,
+      onConnection: lineConnection(async (request) => {
+        const handler = handlers[request.op]
+        return handler ? handler(request) : { ok: false, error: `unknown op ${request.op}` }
+      })
+    },
+    // The extension's door: Chrome → launcher → native-host/host.mjs → this socket.
+    { path: relayPath, onConnection: (socket) => service.accept(socket) }
+  ]).then((claimed) => {
+    owned = claimed
+  })
+  try {
+    await started
+  } catch (error) {
+    teardown = null
+    stopSelf()
+    await releaseOwned()
+    orca.log(`worker start refused: ${error.message}`)
+    throw error
+  }
+  if (stopping) return releaseOwned()
+  orca.log(`listening on ${socketPath}`)
+  orca.log(`chrome relay on ${relayPath}`)
+  try {
+    // Harmless before cutover: Chrome reads it only once its host JSON points here.
+    const launcher = writeChromeLauncher({ nodeBinary: process.execPath })
+    orca.log(`chrome launcher ${launcher.path}${launcher.changed ? ' written' : ''} (node ${process.execPath})`)
+  } catch (error) {
+    orca.log(`chrome launcher not written: ${error.message}`)
+  }
+  void showStatus()
+}

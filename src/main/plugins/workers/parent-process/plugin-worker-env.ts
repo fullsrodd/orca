@@ -38,6 +38,9 @@ const WORKER_ENV_ALLOWLIST = [
   'LOCALAPPDATA',
   // The profile Orca runs from (a path, not a credential), so a worker's `orca` CLI reaches this app.
   'ORCA_USER_DATA_PATH',
+  // Orchimera plugins' home and socket-dir overrides (paths): isolated runs must not touch the owner's ~/.orchimera.
+  'ORCHIMERA_HOME',
+  'ORCHIMERA_RUN_DIR',
   // The user's TLS trust settings (paths and a flag, not credentials), so corporate CAs verify.
   'NODE_EXTRA_CA_CERTS',
   'NODE_USE_SYSTEM_CA',

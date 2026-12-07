@@ -1,0 +1,29 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "execution": "declarative",
+  "id": "orchimera-sources",
+  "name": "Orchimera Sources",
+  "version": "0.1.0",
+  "description": "既存の Chathub MCP で読んだチャット・LINE・メールを、dot が未返信候補と先回り材料として安全に整理する読み取り専用 MCP です。",
+  "author": {
+    "name": "Walkers"
+  },
+  "engines": {
+    "orca": ">=1.4.276"
+  },
+  "contributes": {
+    "mcpServers": [
+      {
+        "name": "orchimera-sources",
+        "command": "${ORCA_APP}/Contents/MacOS/Orca",
+        "args": [
+          "${PLUGIN_DIR}/mcp/server.mjs"
+        ],
+        "env": {
+          "ELECTRON_RUN_AS_NODE": "1"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "orchimera-taskgod",
+  "name": "Orchimera TaskGod",
+  "version": "0.1.0",
+  "description": "TaskGod の「AI実行」を受け取ってエージェントを起動し、生死を返します。エージェントに共通台帳の道具（taskgod-ledger）を渡します。",
+  "author": {
+    "name": "Walkers"
+  },
+  "engines": {
+    "orca": ">=1.4.276"
+  },
+  "pluginApi": 1,
+  "main": "worker/main.mjs",
+  "contributes": {
+    "commands": [
+      {
+        "id": "taskgod.cycleMode",
+        "title": "TaskGod: 受け口のモードを切り替える（停止→見るだけ→実行）"
+      },
+      {
+        "id": "taskgod.status",
+        "title": "TaskGod: 受け口の状態"
+      },
+      {
+        "id": "taskgod.deadlineRinging.toggle",
+        "title": "TaskGod: 期限リマインドを鳴らす／鳴らさないを切り替える"
+      },
+      {
+        "id": "taskgod.deadlineStatus",
+        "title": "TaskGod: 期限リマインドの状態"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "taskgod-status",
+        "text": "TaskGod",
+        "icon": "rocket",
+        "command": "taskgod.status"
+      }
+    ],
+    "panels": [
+      {
+        "id": "work",
+        "title": "このワークスペースの仕事",
+        "icon": "layers",
+        "entry": "panel/work.html"
+      }
+    ],
+    "mcpServers": [
+      {
+        "name": "taskgod-ledger",
+        "command": "${ORCA_APP}/Contents/MacOS/Orca",
+        "args": [
+          "${PLUGIN_DIR}/mcp/server.mjs"
+        ],
+        "env": {
+          "ELECTRON_RUN_AS_NODE": "1"
+        }
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "secrets:own"
+    },
+    {
+      "kind": "notifications:show"
+    },
+    {
+      "kind": "agent:read"
+    },
+    {
+      "kind": "agent:launch"
+    },
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "workspace:write"
+    }
+  ]
+}

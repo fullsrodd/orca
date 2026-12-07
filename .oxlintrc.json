@@ -424,6 +424,7 @@
     "**/dist",
     "**/out",
     "cloud/**",
+    "orchimera/**",
     ".github/actions/cloud-sql-rollout-lease/**",
     "tests/e2e/.cross-version-checkouts"
   ]

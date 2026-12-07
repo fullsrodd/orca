@@ -1,0 +1,53 @@
+{
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "orchimera-browser",
+  "name": "Orchimera ブラウザ道具",
+  "version": "0.1.0",
+  "description": "エージェントに orca-browser の道具（開く・読む・操作する・本人へ渡す）を渡します。",
+  "author": {
+    "name": "Walkers"
+  },
+  "engines": {
+    "orca": ">=1.4.276"
+  },
+  "pluginApi": 1,
+  "main": "worker/main.mjs",
+  "contributes": {
+    "commands": [
+      {
+        "id": "browser.builtIn.pause",
+        "title": "ブラウザ: 内蔵ブラウザのAI操作を止める"
+      },
+      {
+        "id": "browser.builtIn.resume",
+        "title": "ブラウザ: 内蔵ブラウザのAI操作を再開する（AIに戻す）"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "browser-status",
+        "text": "ブラウザ",
+        "icon": "globe"
+      }
+    ],
+    "mcpServers": [
+      {
+        "name": "orca-browser",
+        "command": "${ORCA_APP}/Contents/MacOS/Orca",
+        "args": [
+          "${PLUGIN_DIR}/mcp/server.mjs"
+        ],
+        "env": {
+          "ELECTRON_RUN_AS_NODE": "1",
+          "ORCHIMERA_ORCA_CLI": "${ORCA_APP}/Contents/Resources/bin/orca"
+        }
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "notifications:show"
+    }
+  ]
+}

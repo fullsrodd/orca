@@ -1,0 +1,218 @@
+<!-- 「このワークスペースの仕事」: Orca puts its own <head> (CSP, runtime, theme tokens) before this. Read-only. -->
+<!-- Every string from TaskGod is set with textContent only: nothing here is parsed as HTML. -->
+<style>
+  body { margin: 0; font: 13px/1.5 var(--orca-font-sans, system-ui, sans-serif); color: var(--orca-foreground, CanvasText); background: var(--orca-background, Canvas); }
+  #work-root { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  h1 { font-size: 13px; font-weight: 600; margin: 0; }
+  h2 { font-size: 14px; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
+  h3 { font-size: 12px; font-weight: 600; margin: 0 0 4px; color: var(--orca-muted-foreground, GrayText); }
+  button { font: inherit; font-size: 12px; padding: 2px 8px; border-radius: 4px; border: 1px solid var(--orca-border, ButtonBorder); background: transparent; color: inherit; cursor: pointer; }
+  .muted { color: var(--orca-muted-foreground, GrayText); font-size: 12px; }
+  .scope { font-size: 12px; padding: 4px 8px; border-radius: 4px; background: var(--orca-muted, rgba(127, 127, 127, 0.12)); }
+  .notice { border: 1px solid var(--orca-border, GrayText); border-radius: 6px; padding: 10px; }
+  .notice.bad { border-color: var(--orca-destructive, #d33); }
+  .notice strong { display: block; margin-bottom: 4px; }
+  .badge { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 9px; border: 1px solid var(--orca-border, GrayText); margin-left: 6px; vertical-align: middle; }
+  ul { margin: 0; padding-left: 18px; }
+  li { margin: 2px 0; overflow-wrap: anywhere; }
+  .overdue { color: var(--orca-destructive, #d33); }
+  p { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+</style>
+<div id="work-root" aria-live="polite"></div>
+<script>
+;(function () {
+  'use strict'
+  var REQUEST = 'work.read'
+  var DEFAULT_SCOPE = 'ワークスペースに結び付く仕事のみ（セッションごとの仕事は未対応）'
+  var KIND_TITLE = {
+    noWorkspace: 'ワークスペースが選ばれていません',
+    unbound: 'このワークスペースは仕事に結び付いていません',
+    unconfigured: 'TaskGod の接続が未設定です',
+    unreachable: 'TaskGod に接続できません',
+    failed: '読み取りに失敗しました',
+    invalid: 'TaskGod の応答が不正です',
+    panelError: 'パネルから worker に届きませんでした'
+  }
+  var BAD = { unconfigured: true, unreachable: true, failed: true, invalid: true, panelError: true }
+  // Lookups answer only their own keys, so a kind like `constructor` or `__proto__` is not a kind.
+  function has(table, key) {
+    return typeof key === 'string' && Object.prototype.hasOwnProperty.call(table, key)
+  }
+  // A code is shown only when it is a plain identifier (the worker's fixed codes).
+  function codeOf(value) {
+    return typeof value === 'string' && /^[a-z0-9_]{1,64}$/.test(value) ? value : ''
+  }
+  var root = document.getElementById('work-root')
+  var api = window.orca
+  var loading = false
+  var again = false
+  var timer = null
+
+  function str(value) {
+    return typeof value === 'string' ? value : value === null || value === undefined ? '' : String(value)
+  }
+  // The only way text gets into the page: a new element and its textContent.
+  function el(tag, className, content) {
+    var node = document.createElement(tag)
+    if (className) node.className = className
+    if (content !== undefined && content !== null) node.textContent = str(content)
+    return node
+  }
+  function add(parent) {
+    for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i])
+    return parent
+  }
+  function list(items, render) {
+    var ul = el('ul')
+    for (var i = 0; i < items.length; i++) add(ul, render(items[i]))
+    return ul
+  }
+  function section(title, body) {
+    return add(el('section'), el('h3', null, title), body)
+  }
+
+  function header() {
+    var refresh = el('button', null, '再読み込み')
+    refresh.type = 'button'
+    refresh.addEventListener('click', function () { load() })
+    return add(el('div', 'head'), el('h1', null, 'このワークスペースの仕事'), refresh)
+  }
+
+  function notice(kind, reason, code) {
+    if (!has(KIND_TITLE, kind)) kind = 'invalid'
+    var bad = has(BAD, kind)
+    var box = el('div', 'notice' + (bad ? ' bad' : ''))
+    box.setAttribute('role', bad ? 'alert' : 'status')
+    box.setAttribute('data-kind', kind)
+    add(box, el('strong', null, KIND_TITLE[kind]), el('p', null, str(reason)))
+    if (codeOf(code)) {
+      var c = el('p', 'muted', 'コード: ' + codeOf(code))
+      c.setAttribute('data-code', codeOf(code))
+      add(box, c)
+    }
+    return box
+  }
+
+  function workView(work) {
+    var out = el('div')
+    var title = add(el('h2', null, work.title), el('span', 'badge', work.state))
+    add(out, title)
+    if (work.description) add(out, el('p', 'muted', work.description))
+
+    var asks = Array.isArray(work.asks) ? work.asks : []
+    var askBody = asks.length
+      ? list(asks, function (ask) {
+          var li = el('li', null, ask.question)
+          if (ask.work && ask.work !== work.title) add(li, el('span', 'muted', '（' + str(ask.work) + '）'))
+          if (Array.isArray(ask.options) && ask.options.length) add(li, el('div', 'muted', '選択肢: ' + ask.options.map(str).join(' / ')))
+          return li
+        })
+      : el('p', 'muted', '確認待ちはありません')
+    add(out, section('確認待ち（' + str(asks.length) + '）', askBody))
+    add(out, el('p', 'muted', '回答・取り消しは TaskGod の画面で行ってください（このパネルは読むだけで、何も送りません）'))
+
+    var upcoming = Array.isArray(work.upcoming) ? work.upcoming : []
+    add(out, section('直近の予定', upcoming.length
+      ? list(upcoming, function (row) {
+          var li = el('li', row.overdue ? 'overdue' : null, str(row.kind) + ' ' + str(row.when) + '  ' + str(row.title))
+          if (row.overdue) add(li, el('span', null, '（期限切れ）'))
+          return li
+        })
+      : el('p', 'muted', '日付の入った予定はありません')))
+
+    var runs = Array.isArray(work.runs) ? work.runs : []
+    if (runs.length) {
+      add(out, section('最近の実行', list(runs, function (run) {
+        var li = el('li', null, [run.state, run.runKind, run.startedAt].map(str).filter(Boolean).join(' · '))
+        if (run.summary) add(li, el('p', 'muted', run.summary))
+        if (run.error) add(li, el('p', 'overdue', run.error))
+        return li
+      })))
+    }
+
+    var related = Array.isArray(work.related) ? work.related : []
+    if (related.length) {
+      add(out, section('このワークスペースに結び付く他の仕事', list(related, function (item) {
+        return el('li', null, str(item.title) + '（' + str(item.state) + '）')
+      })))
+    }
+
+    if (work.overview && work.overview.kind !== 'ok') {
+      add(out, notice(has(KIND_TITLE, work.overview.kind) ? work.overview.kind : 'failed', '全体（/overview）を読めませんでした。上の予定と確認待ちは、この仕事そのものの分だけです。' + str(work.overview.reason), work.overview.code))
+    }
+    return out
+  }
+
+  function render(vm) {
+    var children = [header()]
+    var scope = vm && typeof vm.scope === 'string' ? vm.scope : DEFAULT_SCOPE
+    children.push(el('div', 'scope', '対象: ' + scope))
+    if (vm && vm.workspace && vm.workspace.name) {
+      children.push(el('p', 'muted', 'ワークスペース: ' + str(vm.workspace.name) + (vm.workspace.branch ? '（' + str(vm.workspace.branch) + '）' : '')))
+    }
+    if (vm === 'loading') {
+      children.push(el('p', 'muted', '読み込んでいます…'))
+    } else if (vm && vm.kind === 'bound' && vm.work && typeof vm.work === 'object') {
+      children.push(workView(vm.work))
+    } else if (vm && vm.kind !== 'bound' && has(KIND_TITLE, vm.kind)) {
+      children.push(notice(vm.kind, vm.reason, vm.code))
+    } else {
+      children.push(notice('invalid', 'worker の答えの形が想定と違います（表示しません）'))
+    }
+    if (vm && vm.readAt) children.push(el('p', 'muted', '読み取り: ' + str(vm.readAt)))
+    root.replaceChildren.apply(root, children)
+  }
+
+  // Draws vm; if drawing throws, shows a fixed error instead (never stuck on loading, never blank).
+  function show(vm) {
+    try {
+      render(vm)
+    } catch (_) {
+      try {
+        render({ kind: 'panelError', code: 'render_failed', reason: '表示の途中で例外が出たため、この内容は表示しません。再読み込みしてください。' })
+      } catch (_again) {
+        root.textContent = '表示できませんでした（render_failed）'
+      }
+    }
+  }
+
+  function load() {
+    if (loading) {
+      again = true
+      return
+    }
+    if (!api || !api.plugin || typeof api.plugin.request !== 'function') {
+      show({ kind: 'panelError', code: 'bridge_unavailable', reason: 'この Orca ではパネルから worker を呼べません（plugin.request がありません）' })
+      return
+    }
+    loading = true
+    show('loading')
+    var asked
+    try {
+      asked = Promise.resolve(api.plugin.request(REQUEST, undefined, { timeoutMs: 60000 }))
+    } catch (error) {
+      asked = Promise.reject(error)
+    }
+    // No error text is shown (it may carry anything); only a fixed reason and the error's code.
+    asked.then(show, function (error) {
+      show({ kind: 'panelError', code: codeOf(error && error.code) || 'request_failed', reason: 'worker から答えを受け取れませんでした' })
+    }).catch(function () {}).then(function () {
+      loading = false
+      if (again) {
+        again = false
+        load()
+      }
+    })
+  }
+
+  // Reads only while this panel is open: once now, then when the focused workspace changes.
+  load()
+  if (api && typeof api.on === 'function') {
+    api.on('workspace.changed', function () {
+      if (timer !== null) clearTimeout(timer)
+      timer = setTimeout(function () { timer = null; load() }, 300)
+    })
+  }
+})()
+</script>

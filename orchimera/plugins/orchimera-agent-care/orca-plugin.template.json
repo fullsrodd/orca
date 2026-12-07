@@ -1,0 +1,48 @@
+{
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "orchimera-agent-care",
+  "name": "Orchimera Agent Care",
+  "version": "0.1.0",
+  "description": "APIの一時エラーで止まったClaude・Codexを自動で再開し、Claudeの評価アンケートを止め、オーケストレーションの子が人への質問で止まらないようにします。",
+  "author": {
+    "name": "Walkers"
+  },
+  "engines": {
+    "orca": ">=1.4.276"
+  },
+  "pluginApi": 1,
+  "main": "worker/main.mjs",
+  "contributes": {
+    "events": [
+      {
+        "on": "agent.status.changed"
+      }
+    ],
+    "hooks": [
+      {
+        "event": "agent.launch.before"
+      },
+      {
+        "event": "agent.prompt.before"
+      },
+      {
+        "event": "agent.tool.before"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "agent:read"
+    },
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "terminal:send"
+    },
+    {
+      "kind": "notifications:show"
+    }
+  ]
+}

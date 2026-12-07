@@ -1,0 +1,66 @@
+{
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "orchimera-workflow",
+  "name": "Orchimera Workflow",
+  "version": "0.1.0",
+  "description": "OpenCodexの接続・利用状況、マージして片付けるための安全な計画、ワークスペース名から最初のメッセージへの補完を提供します。",
+  "author": {
+    "name": "Walkers"
+  },
+  "engines": {
+    "orca": ">=1.4.286"
+  },
+  "pluginApi": 1,
+  "main": "worker/main.mjs",
+  "contributes": {
+    "commands": [
+      {
+        "id": "orchimera-workflow.opencodexStatus",
+        "title": "OpenCodex: 接続・利用状況を表示"
+      },
+      {
+        "id": "orchimera-workflow.mergeCleanupPlan",
+        "title": "ワークスペース: マージして片付ける（安全確認と計画）",
+        "when": "workspace"
+      },
+      {
+        "id": "orchimera-workflow.createWorkspace",
+        "title": "ワークスペース: 名前を最初のメッセージにして作成"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "opencodex-status",
+        "text": "OpenCodex: 確認中",
+        "icon": "gauge",
+        "command": "orchimera-workflow.opencodexStatus"
+      }
+    ],
+    "hooks": [
+      {
+        "event": "workspace.create.before"
+      },
+      {
+        "event": "workspace.create.after"
+      },
+      {
+        "event": "agent.launch.before"
+      },
+      {
+        "event": "agent.prompt.before"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "workspace:create"
+    },
+    {
+      "kind": "agent:launch"
+    }
+  ]
+}

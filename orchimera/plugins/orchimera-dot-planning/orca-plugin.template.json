@@ -1,0 +1,29 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "execution": "declarative",
+  "id": "orchimera-dot-planning",
+  "name": "Orchimera dot planning",
+  "version": "0.1.0",
+  "description": "根拠確認済みの先回り材料と担当workerの観測を、公式Orca Bot Itemの状態案へ変換する読み取り専用MCPです。",
+  "author": {
+    "name": "Walkers"
+  },
+  "engines": {
+    "orca": ">=1.4.286"
+  },
+  "contributes": {
+    "mcpServers": [
+      {
+        "name": "orchimera-dot-planning",
+        "command": "${ORCA_APP}/Contents/MacOS/Orca",
+        "args": [
+          "${PLUGIN_DIR}/mcp/server.mjs"
+        ],
+        "env": {
+          "ELECTRON_RUN_AS_NODE": "1"
+        }
+      }
+    ]
+  }
+}

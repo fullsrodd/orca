@@ -1,0 +1,20 @@
+// One private socket per OS user under the real home (from passwd, not $HOME/$TMPDIR, which agents
+// may filter or a test may swap); the directory is 0700 so other users cannot plant a listener.
+import { chmodSync, mkdirSync } from 'node:fs'
+import { userInfo } from 'node:os'
+import { join } from 'node:path'
+
+export function workerSocketDir() {
+  return process.env.ORCHIMERA_RUN_DIR || join(process.env.ORCHIMERA_HOME || userInfo().homedir, '.orchimera', 'run')
+}
+
+export function workerSocketPath() {
+  return join(workerSocketDir(), 'taskgod.sock')
+}
+
+export function ensureWorkerSocketDir() {
+  const dir = workerSocketDir()
+  mkdirSync(dir, { recursive: true, mode: 0o700 })
+  chmodSync(dir, 0o700)
+  return dir
+}
