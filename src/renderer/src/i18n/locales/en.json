@@ -31900,5 +31900,10 @@
     "unavailable": "This chat can no longer be opened here. Close this window.",
     "errorTitle": "This chat window hit an error.",
     "errorDescription": "Close and reopen the chat window to try again."
+  },
+  "chatMove": {
+    "moveToWorkspace": "Move to Workspace",
+    "notSaved": "This chat has no saved conversation yet. Send a message, then move it.",
+    "copyFailed": "The conversation could not be moved ({{reason}})."
   }
 }

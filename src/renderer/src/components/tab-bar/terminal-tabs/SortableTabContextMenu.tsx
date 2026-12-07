@@ -15,6 +15,7 @@ import { TabSessionSurfaceSwitchMenuItems } from '../session-actions/TabSessionS
 import type { NativeChatTabSession } from '../session-actions/tab-session-history-switch'
 import { CopyTabIdMenuItem } from '../pane-actions/CopyTabIdMenuItem'
 import { OpenChatPopoutMenuItem } from '../../chat-popout/OpenChatPopoutMenuItem'
+import { MoveChatToWorkspaceMenuItem } from '../../chat-popout/MoveChatToWorkspaceMenuItem'
 import { useAllowAutoClose } from './use-allow-auto-close'
 import { CloseSplitPaneMenuItem } from '../pane-actions/CloseSplitPaneMenuItem'
 
@@ -219,6 +220,7 @@ export function SortableTabContextMenu({
         </ContextMenuItem>
       ) : null}
       <OpenChatPopoutMenuItem worktreeId={tab.worktreeId} unifiedTabId={unifiedTabId} />
+      <MoveChatToWorkspaceMenuItem worktreeId={tab.worktreeId} unifiedTabId={unifiedTabId} />
       <CopyTabIdMenuItem menuKind="context" unifiedTabId={unifiedTabId} />
       <ContextMenuSeparator />
       <ContextMenuItem onSelect={() => canClose && onClose(tab.id)} disabled={!canClose}>

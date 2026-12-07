@@ -50,6 +50,7 @@ export const SHELL_IPC_CHANNELS = [
 ] as const
 
 export const CHAT_POPOUT_IPC_CHANNELS = ['chatPopout:open'] as const
+export const CHAT_MOVE_IPC_CHANNELS = ['chatMove:prepareClaudeTranscript'] as const
 
 export const DASHBOARD_POPOUT_IPC_CHANNELS = [
   'dashboardPopout:open',
@@ -97,5 +98,9 @@ export function registerLazySetupIpcHandlers(
   registerLazyIpcHandleGroup(CHAT_POPOUT_IPC_CHANNELS, async (ipc) => {
     const { registerChatPopoutHandlers } = await import('../chat-popout/chat-popout')
     registerChatPopoutHandlers(keybindings, ipc)
+  })
+  registerLazyIpcHandleGroup(CHAT_MOVE_IPC_CHANNELS, async (ipc) => {
+    const { registerChatMoveHandlers } = await import('../chat-move/chat-move')
+    registerChatMoveHandlers(store, ipc)
   })
 }

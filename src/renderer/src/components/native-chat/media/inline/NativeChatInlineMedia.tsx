@@ -15,6 +15,11 @@ import type { NativeChatInlineMediaKind } from './native-chat-inline-media-kind'
 
 const PDF_WIDTH = 240
 
+// Kept out of the component so React Compiler can compile it; pdf.js loads only when a PDF shows.
+function loadPdfFirstPageDrawer() {
+  return import('./native-chat-pdf-first-page').then((module) => module.drawPdfFirstPage)
+}
+
 type Loaded = { url: string; size?: number } | { base64: string } | 'failed' | null
 
 export function NativeChatInlineMedia({
@@ -128,7 +133,7 @@ function NativeChatInlinePdf({
     }
     let dispose: (() => void) | null = null
     let cancelled = false
-    void import('./native-chat-pdf-first-page').then(({ drawPdfFirstPage }) => {
+    void loadPdfFirstPageDrawer().then((drawPdfFirstPage) => {
       if (cancelled) {
         return
       }
