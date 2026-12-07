@@ -9,8 +9,8 @@
   "engines": { "orca": ">=1.4.276" },
   "pluginApi": 1,
   "main": "worker/main.mjs",
-  "capabilities": [],
+  "capabilities": [{ "kind": "storage:own" }],
   "contributes": {
-    "panels": [{ "id": "hub", "title": "Hub", "icon": "smartphone", "entry": "panel/hub.html" }]
+    "panels": [{ "id": "hub", "title": "Hub", "icon": "bell", "entry": "panel/hub.html" }]
   }
 }

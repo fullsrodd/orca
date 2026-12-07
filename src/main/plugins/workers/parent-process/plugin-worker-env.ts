@@ -42,6 +42,8 @@ const WORKER_ENV_ALLOWLIST = [
   'ORCHIMERA_HOME',
   'ORCHIMERA_RUN_DIR',
   'ORCHIMERA_ORCA_CLI',
+  // The Mac-app relay's `orca computer` (a path): isolated runs must not drive the owner's apps.
+  'ORCHIMERA_COMPUTER_CLI',
   // The user's TLS trust settings (paths and a flag, not credentials), so corporate CAs verify.
   'NODE_EXTRA_CA_CERTS',
   'NODE_USE_SYSTEM_CA',

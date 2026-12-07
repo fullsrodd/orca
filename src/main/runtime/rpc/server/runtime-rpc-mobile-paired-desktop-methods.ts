@@ -15,6 +15,8 @@ export const PAIRED_DESKTOP_METHODS = [
   'notifications.testPush',
   'notifications.unregisterPush',
   'notifications.unsubscribe',
+  // Orchimera Hub: the Mac's Orchimera plugins (ledger, requests, Mac-app relay, Hub build).
+  'orchimera.request',
   'pairing.getEndpoints',
   'pairing.getDirectEndpoints',
   'pairing.provisionRelay',
