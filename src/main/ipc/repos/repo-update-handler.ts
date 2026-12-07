@@ -66,6 +66,7 @@ export function registerRepoUpdateHandler(
             | 'customWorktreeVisibilitySources'
             | 'worktreeVisibilitySourcePreferences'
             | 'projectGroupId'
+            | 'isPinned'
           >
         > & {
           projectGroupOrder?: number | null
@@ -148,6 +149,9 @@ export function registerRepoUpdateHandler(
         } else {
           updates.repoIcon = repoIcon
         }
+      }
+      if ('isPinned' in updates && typeof updates.isPinned !== 'boolean') {
+        delete updates.isPinned
       }
       if ('badgeColor' in updates) {
         const badgeColor = normalizeRepoBadgeColor(updates.badgeColor)

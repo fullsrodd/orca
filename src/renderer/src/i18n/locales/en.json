@@ -31905,5 +31905,9 @@
     "moveToWorkspace": "Move to Workspace",
     "notSaved": "This chat has no saved conversation yet. Send a message, then move it.",
     "copyFailed": "The conversation could not be moved ({{reason}})."
+  },
+  "projectPin": {
+    "pin": "Pin",
+    "unpin": "Unpin"
   }
 }

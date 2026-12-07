@@ -182,7 +182,12 @@ export function orderProjectSections<
     section.repo = getManualOrderAnchorRepo(section, repoMap, repoOrder)
   }
   // Project header order is independent of workspace sortBy.
-  return sortProjectEntries(Array.from(sections.entries()), projectOrderBy, repoOrder)
+  const sorted = sortProjectEntries(Array.from(sections.entries()), projectOrderBy, repoOrder)
+  // Orchimera: pinned projects lead, each side keeping its order.
+  return [
+    ...sorted.filter((entry) => entry[1].repo?.isPinned === true),
+    ...sorted.filter((entry) => entry[1].repo?.isPinned !== true)
+  ]
 }
 
 /** Each repo id's rank in catalog order; the first occurrence wins across hosts. */

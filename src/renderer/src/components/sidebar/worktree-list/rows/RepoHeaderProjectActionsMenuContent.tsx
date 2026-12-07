@@ -5,6 +5,8 @@ import {
   EyeOff,
   FolderInput,
   FolderTree,
+  Pin,
+  PinOff,
   // `Shapes` is lucide-react's own export name; exempted in config/oxlint-anti-slop.json.
   Shapes,
   SlidersHorizontal,
@@ -19,6 +21,7 @@ import {
   DropdownMenuSubTrigger
 } from '@/components/ui/dropdown-menu'
 import { translate } from '@/i18n/i18n'
+import { useAppStore } from '@/store'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { getRepositoryIconSectionId } from '@/components/settings/repository/repository-settings-targets'
 import { WslMoveProjectMenuItem } from '@/components/wsl-move/WslMoveProjectMenuItem'
@@ -86,6 +89,21 @@ export function RepoHeaderProjectActionsMenuContent({
       onClick={stopRepoHeaderMenuEvent}
       onKeyDown={stopRepoHeaderMenuEvent}
     >
+      <DropdownMenuItem
+        // Orchimera: pinned projects sort above the rest.
+        onSelect={() =>
+          void useAppStore.getState().updateRepo(
+            repo.id,
+            { isPinned: !repo.isPinned },
+            {
+              hostId: repo.executionHostId ?? undefined
+            }
+          )
+        }
+      >
+        {repo.isPinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
+        {repo.isPinned ? t('projectPin.unpin', 'Unpin') : t('projectPin.pin', 'Pin')}
+      </DropdownMenuItem>
       <DropdownMenuItem onSelect={() => actions.onOpenRepoSettings(repo.id)}>
         <SlidersHorizontal className="size-3.5" />
         {t('auto.components.sidebar.WorktreeList.2cdffbc728', 'Project Settings')}

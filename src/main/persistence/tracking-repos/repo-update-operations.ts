@@ -117,6 +117,7 @@ export class RepoUpdatePersistenceOperations {
         | 'worktreeVisibilitySourcePreferences'
         | 'projectGroupId'
         | 'projectHostSetupMethod'
+        | 'isPinned'
       >
     > & {
       projectGroupOrder?: number | null

@@ -43,6 +43,8 @@ export type ProjectSectionRepo = {
   addedAt?: number
   connectionId?: string | null
   executionHostId?: ExecutionHostId | null
+  /** Orchimera: a pinned project's header sorts first. */
+  isPinned?: boolean
 }
 
 /** One project section: its rows, the repo that anchors its header, and every repo it holds. */
