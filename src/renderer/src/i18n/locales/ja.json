@@ -30784,5 +30784,11 @@
       "turnOff": "使用状況をオフにする",
       "turnOnAction": "オンにする…"
     }
+  },
+  "chatPopout": {
+    "openInNewWindow": "別ウィンドウで開く",
+    "unavailable": "この会話はここでは開けません。このウィンドウを閉じてください。",
+    "errorTitle": "会話ウィンドウでエラーが起きました。",
+    "errorDescription": "会話ウィンドウを閉じて、もう一度開いてください。"
   }
 }

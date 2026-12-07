@@ -31891,5 +31891,11 @@
       "turnOff": "Turn off usage",
       "turnOnAction": "Turn on…"
     }
+  },
+  "chatPopout": {
+    "openInNewWindow": "Open in New Window",
+    "unavailable": "This chat can no longer be opened here. Close this window.",
+    "errorTitle": "This chat window hit an error.",
+    "errorDescription": "Close and reopen the chat window to try again."
   }
 }

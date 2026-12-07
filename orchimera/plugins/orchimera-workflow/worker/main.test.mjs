@@ -88,7 +88,8 @@ test('status barを更新し、安全plan commandはrepoを変更しない', asy
     'statusBar.update',
     'workspace.readContext',
     'workspace.list',
-    'project.list'
+    'project.list',
+    'notifications.show'
   ])
 })
 

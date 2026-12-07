@@ -300,6 +300,7 @@ export const electronViteConfig: UserConfig = {
           index: resolve('src/renderer/index.html'),
           popout: resolve('src/renderer/popout.html'),
           space: resolve('src/renderer/space.html'),
+          'chat-popout': resolve('src/renderer/chat-popout.html'),
           web: resolve('src/renderer/web-index.html')
         }
       }

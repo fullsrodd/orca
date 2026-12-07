@@ -56,6 +56,14 @@ const NON_UNIT_TEST_RUNNERS = [
     mirrors: ["'tests/tools/benchmarks/bot-chat-tree/bot-chat-tree-notices-benchmark.ts'"]
   },
   {
+    // Orchimera plugins carry their own node:test suite (plain .mjs, no Orca build), run by one script.
+    name: 'orchimera plugins (orchimera/run-tests.sh)',
+    manual: true,
+    include: ['orchimera/{tests,plugins,components}/**/*.test.mjs'],
+    sources: ['orchimera/run-tests.sh'],
+    mirrors: ['find tests plugins components -name "*.test.mjs"']
+  },
+  {
     name: 'mobile',
     include: ['mobile/src/**/*.test.ts', 'mobile/src/**/*.test.tsx', 'mobile/scripts/**/*.test.ts'],
     sources: ['mobile/vitest.config.ts'],

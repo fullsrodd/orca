@@ -49,6 +49,8 @@ export const SHELL_IPC_CHANNELS = [
   'shell:pickAudio'
 ] as const
 
+export const CHAT_POPOUT_IPC_CHANNELS = ['chatPopout:open'] as const
+
 export const DASHBOARD_POPOUT_IPC_CHANNELS = [
   'dashboardPopout:open',
   'dashboard:publishSnapshot',
@@ -91,5 +93,9 @@ export function registerLazySetupIpcHandlers(
   registerLazyIpcHandleGroup(DASHBOARD_POPOUT_IPC_CHANNELS, async (ipc) => {
     const { registerDashboardPopoutHandlers } = await import('../dashboard/dashboard-popout')
     registerDashboardPopoutHandlers(store, keybindings, ipc)
+  })
+  registerLazyIpcHandleGroup(CHAT_POPOUT_IPC_CHANNELS, async (ipc) => {
+    const { registerChatPopoutHandlers } = await import('../chat-popout/chat-popout')
+    registerChatPopoutHandlers(keybindings, ipc)
   })
 }
