@@ -1,5 +1,6 @@
 // Plugin worker: owns what only the host API can do (notifications, status bar) for the MCP servers,
 // and the relay to the person's own Chrome (the Orchimera extension through native messaging).
+import { registerRequestsPanel } from './requests-panel.mjs'
 import { acquireSocketOwners } from '../shared/socket-owner.mjs'
 import { chromeRelaySocketPath, ensureWorkerSocketDir, workerSocketPath } from '../shared/socket-path.mjs'
 import { ChromeRelayService } from './chrome/service.mjs'
@@ -57,11 +58,17 @@ export async function deactivate() {
 export function handoffStatus(orca, isConnected, builtInStopped = () => false) {
   const handing = new Map()
   const showStatus = async () => {
+    // The お願い panel reads again on this post; a panel that is not open ignores it.
+    try {
+      orca.panels?.post?.('requests.changed')
+    } catch (error) {
+      orca.log(`panels.post failed: ${error.message}`)
+    }
     const count = handing.size
     const chrome = isConnected()
     const stopped = builtInStopped()
     const base = count ? `ブラウザ: 本人待ち ${count}` : chrome ? 'ブラウザ: Chrome' : 'ブラウザ'
-    const tooltip = count ? [...handing.values()].join('\n') : chrome ? '本人の Chrome とつながっています' : 'Orchimera ブラウザ道具（Chrome 未接続）'
+    const tooltip = count ? [...handing.values()].map((row) => row.reason).join('\n') : chrome ? '本人の Chrome とつながっています' : 'Orchimera ブラウザ道具（Chrome 未接続）'
     await orca.host
       .call('statusBar.update', {
         id: 'browser-status',
@@ -73,8 +80,13 @@ export function handoffStatus(orca, isConnected, builtInStopped = () => false) {
   }
   return {
     showStatus,
-    notify: async (pageId, reason) => {
-      handing.set(pageId, reason)
+    /** The person's open requests, oldest first, for the お願い panel. */
+    list: () =>
+      [...handing.entries()]
+        .map(([pageId, row]) => ({ pageId, ...row }))
+        .sort((a, b) => a.since - b.since),
+    notify: async (pageId, reason, worktreeId) => {
+      handing.set(pageId, { reason, worktreeId: worktreeId ?? null, since: Date.now() })
       await showStatus()
       const shown = await orca.host
         .call('notifications.show', { title: 'ブラウザで操作をお願いします', body: reason })
@@ -82,9 +94,10 @@ export function handoffStatus(orca, isConnected, builtInStopped = () => false) {
       orca.log(`handoff ${pageId}: notified ${JSON.stringify(shown)}`)
     },
     // Back in the bar with no second notification.
-    waiting: async (pageId, reason) => {
-      if (handing.get(pageId) === reason) return
-      handing.set(pageId, reason)
+    waiting: async (pageId, reason, worktreeId) => {
+      const current = handing.get(pageId)
+      if (current?.reason === reason) return
+      handing.set(pageId, { reason, worktreeId: worktreeId ?? current?.worktreeId ?? null, since: current?.since ?? Date.now() })
       await showStatus()
     },
     end: async (pageId) => {
@@ -112,10 +125,10 @@ export default async function activate(orca, deps = {}) {
     service,
     productionSites: production.sites,
     pageWorktreesPath: worktreesPath,
-    announce: ({ pageId, reason }) => void notifyHandoff(pageId, `${reason}（Chrome）`),
+    announce: ({ pageId, reason, worktreeId }) => void notifyHandoff(pageId, `${reason}（Chrome）`, worktreeId),
     settled: (pageId) => void endHandoff(pageId),
     waitEnded: (pageId) => void endHandoff(pageId),
-    waiting: ({ pageId, reason }) => void status.waiting(pageId, `${reason}（Chrome）`),
+    waiting: ({ pageId, reason, worktreeId }) => void status.waiting(pageId, `${reason}（Chrome）`, worktreeId),
     // The workspace's name titles its Chrome tab group, as in Orchimera.
     groupLabel: async (worktreeId) => {
       if (!groupNames.has(worktreeId)) {
@@ -126,6 +139,7 @@ export default async function activate(orca, deps = {}) {
     }
   })
   service.subscribe({ pagesChanged: () => void showStatus() })
+  registerRequestsPanel(orca, status)
   production.start()
   if (orca.commands?.register) {
     registerBuiltInControl(orca, { path: controlPath, onChange: showStatus })
@@ -135,8 +149,8 @@ export default async function activate(orca, deps = {}) {
 
   const handlers = {
     ping: async () => ({ ok: true, chrome: service.isConnected() }),
-    handoff: async ({ pageId, reason }) => {
-      await notifyHandoff(pageId, reason)
+    handoff: async ({ pageId, reason, worktreeId }) => {
+      await notifyHandoff(pageId, reason, typeof worktreeId === 'string' ? worktreeId : undefined)
       return { ok: true }
     },
     'handoff-end': async ({ pageId }) => {

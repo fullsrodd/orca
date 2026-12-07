@@ -43,11 +43,25 @@
           "ORCHIMERA_ORCA_CLI": "${ORCA_APP}/Contents/Resources/bin/orca"
         }
       }
+    ],
+    "panels": [
+      {
+        "id": "requests",
+        "title": "お願い",
+        "icon": "bell",
+        "entry": "panel/requests.html"
+      }
     ]
   },
   "capabilities": [
     {
       "kind": "notifications:show"
+    },
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "workspace:write"
     }
   ]
 }

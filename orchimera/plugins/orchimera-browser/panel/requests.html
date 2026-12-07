@@ -1,0 +1,81 @@
+<!-- 「お願い」: what the AI handed to the person. Orca puts its own <head> (CSP, runtime, theme tokens) before this. -->
+<!-- Every string is set with textContent only: nothing here is parsed as HTML. -->
+<style>
+  body { margin: 0; font: 13px/1.5 var(--orca-font-sans, system-ui, sans-serif); color: var(--orca-foreground, CanvasText); background: var(--orca-background, Canvas); }
+  #root { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  h1 { font-size: 13px; font-weight: 600; margin: 0; }
+  button { font: inherit; font-size: 12px; padding: 2px 8px; border-radius: 4px; border: 1px solid var(--orca-border, ButtonBorder); background: transparent; color: inherit; cursor: pointer; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  .muted { color: var(--orca-muted-foreground, GrayText); font-size: 12px; }
+  .row { border: 1px solid var(--orca-border, GrayText); border-radius: 6px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+  .reason { overflow-wrap: anywhere; white-space: pre-wrap; }
+  .meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+</style>
+<div id="root" aria-live="polite"></div>
+<script>
+;(function () {
+  'use strict'
+  var api = window.orca
+  var root = document.getElementById('root')
+  function el(tag, className, content) {
+    var node = document.createElement(tag)
+    if (className) node.className = className
+    if (content !== undefined && content !== null) node.textContent = String(content)
+    return node
+  }
+  function add(parent) {
+    for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i])
+    return parent
+  }
+  function header() {
+    var refresh = el('button', null, '再読み込み')
+    refresh.type = 'button'
+    refresh.addEventListener('click', function () { load() })
+    return add(el('div', 'head'), el('h1', null, 'AIからのお願い'), refresh)
+  }
+  function row(item) {
+    var box = el('div', 'row')
+    add(box, el('div', 'reason', item.reason))
+    var meta = el('div', 'meta')
+    var where = (item.workspace ? item.workspace + '・' : '') + (item.waitingMinutes > 0 ? item.waitingMinutes + '分待ち' : 'いま')
+    add(meta, el('span', 'muted', where))
+    var open = el('button', null, '開く')
+    open.type = 'button'
+    open.disabled = !item.canOpen
+    open.addEventListener('click', function () {
+      open.disabled = true
+      Promise.resolve(api.plugin.request('requests.open', { pageId: item.pageId }, { timeoutMs: 15000 }))
+        .catch(function () {})
+        .then(function () { open.disabled = !item.canOpen })
+    })
+    add(meta, open)
+    return add(box, meta)
+  }
+  function show(vm) {
+    root.textContent = ''
+    add(root, header())
+    if (!vm || !Array.isArray(vm.items)) {
+      add(root, el('p', 'muted', 'お願いを読めませんでした'))
+      return
+    }
+    if (vm.items.length === 0) {
+      add(root, el('p', 'muted', 'いま本人の操作を待っているものはありません'))
+      return
+    }
+    for (var i = 0; i < vm.items.length; i++) add(root, row(vm.items[i]))
+  }
+  function load() {
+    if (!api || !api.plugin || typeof api.plugin.request !== 'function') {
+      show(null)
+      return
+    }
+    Promise.resolve(api.plugin.request('requests.read', undefined, { timeoutMs: 15000 })).then(show, function () { show(null) })
+  }
+  load()
+  // The worker posts when a request opens or closes; no polling.
+  if (api && api.plugin && typeof api.plugin.on === 'function') {
+    api.plugin.on('requests.changed', function () { load() })
+  }
+})()
+</script>

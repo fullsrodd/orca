@@ -584,7 +584,7 @@ async function waitForPerson(pageId, reason, listTabs, { tellWorker = askWorker,
   throwIfCancelled()
   if (!notifiedHandoffs.has(`${pageId}\n${reason}`)) {
     notifiedHandoffs.add(`${pageId}\n${reason}`)
-    await tellWorker({ op: 'handoff', pageId, reason })
+    await tellWorker({ op: 'handoff', pageId, reason, worktreeId: agentContext().ORCA_WORKTREE_ID })
   }
   // Cancelling the wait only stops waiting: the page stays with the person, no handoff-end is sent.
   const cancelled = (error) => {
