@@ -79,7 +79,7 @@
 | # | 入口・目的 | 移行先 | この候補の状態 | 証拠 | 旧表の状態 |
 |---|---|---|---|---|---|
 | 49 | TaskGod「AI実行」を受ける | `orchimera-taskgod` | 部品導入済み（停止モード） | 隔離のため mode=off で起動。実行は未確認 | 部品済み |
-| 50 | 共通台帳を読む・置く・状態更新 | `taskgod-ledger` MCP | 未確認 |  | 部品済み |
+| 50 | 共通台帳を読む・置く・状態更新 | `taskgod-ledger` MCP | 実操作合格（記録型スタブ台帳） | 候補の taskgod-ledger MCP を feat-a の会話として起動し、ledger_where（workspace:<instanceId>で照会）・ledger_search・ledger_place(executionOf)・ledger_state が候補の worker 経由・トークン付きで台帳APIへ届いた。必須引数漏れで「items/undefined」へ送る旧来の欠陥を拒否に修正。実TaskGodへの書込は未実施（外部送信のため） | 部品済み |
 | 51 | 台帳パネル・セッション表示 | `orchimera-taskgod` 右サイドバーのパネル「このワークスペース… | 実操作合格（stub台帳） | 右サイドバー「このワークスペースの仕事」で台帳context/overviewを表示、悪意ある題名は文字のまま（XSS無し）。wt2 ID対応を修正 | 部品済み |
 | 52 | チーム/ソロオーケストレーション | 本家＋フック | 未確認 |  | 実機未確認 |
 | 53 | API一時エラー後に自動再開 | `orchimera-agent-care` | 部品導入済み | orchimera-agent-care が候補で running | 部品済み |

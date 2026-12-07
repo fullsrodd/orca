@@ -382,8 +382,15 @@ async function handle(line) {
       write({ jsonrpc: '2.0', id, error: { code: -32602, message: `Unknown tool ${params?.name}` } })
       return
     }
+    const args = params?.arguments ?? {}
+    // A missing required id would otherwise reach the ledger as the literal path "undefined".
+    const missing = (tool.required ?? []).filter((key) => args[key] === undefined || args[key] === null || args[key] === '')
+    if (missing.length) {
+      result({ content: [{ type: 'text', text: `必須の引数がありません: ${missing.join(', ')}` }], isError: true })
+      return
+    }
     try {
-      result(await tool.run(params?.arguments ?? {}))
+      result(await tool.run(args))
     } catch (error) {
       result({ content: [{ type: 'text', text: error instanceof Error ? error.message : String(error) }], isError: true })
     }
