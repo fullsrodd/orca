@@ -61,8 +61,8 @@
 | 34 | 自宅 serve で dot Bot の Automation が dispatch される | 本家Bots Automations（`--environment <自宅>` … | 未確認 |  | 実機未確認 |
 | 35 | 自宅 serve で plugin の worker が常駐し続ける | 本家 plugin host（自宅 serve）＋`orchimera-task… | 未確認 |  | 実機未確認 |
 | 36 | Mac が止まっている間の通知が本人に届く | 本家通知（自宅 serve）＋ペアリング済みスマホ | 未確認 |  | 未着手 |
-| 37 | 先回り材料を案件状態へ変換 | `orchimera-dot-planning` | 部品導入済み | orchimera-dot-planning が候補で読み込み（declarative MCP） | 部品済み |
-| 38 | 定期チェック・案件追跡を自動実行 | 本家Bots Automations＋setup | 実操作合格（作成まで） | setup-dot-bot.mjs --apply で「dot 先回りチェック」「dot 案件・担当追跡」を純正Automationsに作成。実行・Botツール登録は未確認（bot tools の確認がClaude stubで失敗） | 部品済み |
+| 37 | 先回り材料を案件状態へ変換 | `orchimera-dot-planning` | 部品導入済み・MCP応答確認 | orchimera-dot-planning MCP が tools/list に2道具を返す。実材料からの状態変換は未確認 | 部品済み |
+| 38 | 定期チェック・案件追跡を自動実行 | 本家Bots Automations＋setup | 実操作合格（作成・ツール登録・手動実行、stub） | setup-dot-bot.mjs --apply で純正Automationsに「dot 先回りチェック」「dot 案件・担当追跡」を作成し、純正Botツールに orchimera-dot-planning を登録（bots/dot/.orca/bot-tools.json）。そのMCPを起動して dot_plan_case_transition・dot_reconcile_tracked_item を確認。定時実行の結果は未確認。`automations run` で「dot 案件・担当追跡」の run 2 が completed、追跡指示がdotのBot会話としてClaudeに届いた（stub）。実LLMでの Items 更新は未確認 | 部品済み |
 | 39 | 担当workerを完了条件まで追跡 | 本家Items＋planning | 未確認 |  | 部品済み |
 | 40 | 旧dot Items/案件履歴を移す | `scripts/migrate-dot-history.mjs`＋認可されたB… | 未確認 |  | 実装中 |
 | 41 | dotの音声通話 | `dot-bots-bridge`＋既存voice-bridge | 未確認 |  | 部品済み |
