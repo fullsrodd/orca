@@ -22187,7 +22187,7 @@
         "solo": "ソロ",
         "team": "チーム",
         "nextSend": "{{value0}} · 次の送信で",
-        "soloDescription": "このチャットが自分のサブエージェントで分担します。",
+        "soloDescription": "このチャットが自分で分担して進めます。",
         "teamDescription": "このチャットが統括になり、仕事ごとに専用ワークツリーでworkerを起動します。",
         "pendingStart": "次に送る依頼に、統括を任せる指示が付きます。",
         "pendingStop": "次に送る依頼に、新しいworkerを立てず動いているものを仕上げる指示が付きます。"

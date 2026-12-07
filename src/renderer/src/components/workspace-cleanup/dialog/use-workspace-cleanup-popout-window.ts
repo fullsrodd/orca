@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { translate } from '@/i18n/i18n'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { mirrorDocumentAppearance } from '@/lib/window/child-window-document-mirror'
 import {
   WORKSPACE_CLEANUP_POPOUT_DEFAULT_HEIGHT,
@@ -93,6 +94,7 @@ export function useWorkspaceCleanupPopoutWindow(): WorkspaceCleanupPopoutWindow 
     if (existing) {
       teardown(existing)
     }
+    // A same-origin about:blank child the cleanup view is drawn into, not a web link.
     const child = window.open(
       'about:blank',
       WORKSPACE_CLEANUP_POPOUT_FRAME_NAME,
@@ -128,9 +130,12 @@ export function useWorkspaceCleanupPopoutWindow(): WorkspaceCleanupPopoutWindow 
     }
     child.addEventListener('pagehide', onChildPageHide)
     // Why: an OS close is not always observable through pagehide from the opener.
-    const pollTimer = window.setInterval(endIfGone, CLOSED_POLL_MS)
+    const stopPolling = installWindowVisibilityInterval({
+      run: endIfGone,
+      intervalMs: CLOSED_POLL_MS
+    })
     return () => {
-      window.clearInterval(pollTimer)
+      stopPolling()
       child.removeEventListener('pagehide', onChildPageHide)
     }
   }, [session, teardown])

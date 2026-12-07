@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
@@ -74,7 +73,7 @@ export function NativeChatOrchestrationPicker({ scope }: { scope: string }): Rea
         {entry.pending ? (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuLabel className="font-normal text-muted-foreground">
+            <div className="px-2 py-1.5 text-xs text-muted-foreground">
               {entry.pending === 'team'
                 ? t(
                     'components.native-chat.team.pendingStart',
@@ -84,7 +83,7 @@ export function NativeChatOrchestrationPicker({ scope }: { scope: string }): Rea
                     'components.native-chat.team.pendingStop',
                     'Your next message tells it to start no new workers and finish the running ones.'
                   )}
-            </DropdownMenuLabel>
+            </div>
           </>
         ) : null}
       </DropdownMenuContent>
