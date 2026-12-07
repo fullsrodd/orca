@@ -58,8 +58,8 @@
 |---|---|---|---|---|---|
 | 32 | dotと会話し記憶を使う | 本家Bot＋移行スクリプト | 実操作合格（fixture） | 純正「新規ボット」でdot作成→Home Chatで会話、純正Home/Items/オートメーション表示 | 部品済み |
 | 33 | Chathub・LINE・メールを候補化し、原文で未返信判定 | `orchimera-sources`＋`orchimera-taskgod`（… | 実操作合格（偽の原文） | sources MCP: メール3通（相手→本人返信→相手の追加依頼）を「未返信」、返信で終わるスレッドを「返信済み」と判定し、原文の完全一致引用で先回り材料が作られる。チャット側は#37でdotの会話から通した。Chathub本体からの取得は既存chathub MCPの役割（外部接続のため未確認） | 部品済み |
-| 34 | 自宅 serve で dot Bot の Automation が dispatch される | 本家Bots Automations（`--environment <自宅>` … | 未確認 |  | 実機未確認 |
-| 35 | 自宅 serve で plugin の worker が常駐し続ける | 本家 plugin host（自宅 serve）＋`orchimera-task… | 未確認 |  | 実機未確認 |
+| 34 | 自宅 serve で dot Bot の Automation が dispatch される | 本家Bots Automations（`--environment <自宅>` … | 契約確認（このMacで代替、自宅実機未確認） | 候補CLIの `orca serve`（ヘッドレス、隔離HOME・隔離userData、127.0.0.1）を起動し、dot Botの「dot 案件・担当追跡」を手動実行→completed（run 13）。自宅WindowsのWSLでは未確認 | 実機未確認 |
+| 35 | 自宅 serve で plugin の worker が常駐し続ける | 本家 plugin host（自宅 serve）＋`orchimera-task… | 契約確認（このMacで代替、自宅実機未確認） | 同じヘッドレスserveで7プラグイン（taskgod・browser・workflow・agent-care が running）が常駐。自宅WSLでの長時間常駐は未確認 | 実機未確認 |
 | 36 | Mac が止まっている間の通知が本人に届く | 本家通知（自宅 serve）＋ペアリング済みスマホ | 未確認 |  | 未着手 |
 | 37 | 先回り材料を案件状態へ変換 | `orchimera-dot-planning` | 実操作合格（stub） | dotのHome Chatから、取引先の原文「見積書を金曜までに送っていただけますか？」をsources_analyze_chat→sources_build_proactive_material（eligible）→dot_plan_case_transition（needs_user→add_then_set・通知あり）→orca bot item add/set で純正Item #2「取引先A様へ見積書を送る」が「対応が必要」に | 部品済み |
 | 38 | 定期チェック・案件追跡を自動実行 | 本家Bots Automations＋setup | 実操作合格（作成・ツール登録・手動実行、stub） | setup-dot-bot.mjs --apply で純正Automationsに「dot 先回りチェック」「dot 案件・担当追跡」を作成し、純正Botツールに orchimera-dot-planning を登録（bots/dot/.orca/bot-tools.json）。そのMCPを起動して dot_plan_case_transition・dot_reconcile_tracked_item を確認。定時実行の結果は未確認。`automations run` で「dot 案件・担当追跡」の run 2 が completed、追跡指示がdotのBot会話としてClaudeに届いた（stub）。実LLMでの Items 更新は未確認 | 部品済み |
