@@ -11,6 +11,7 @@ import { runBackgroundWorktreeCreation } from '@/lib/workspace/creation/worktree
 import type { ComposerCreateHandoff } from '@/lib/workspace/creation/composer-create-handoff'
 import { translate } from '@/i18n/i18n'
 import { prepareQuickComposerStartup } from './quick-startup-plan'
+import { workspaceNameAsFirstMessage } from './workspace-name-first-message'
 import { buildQuickCreationRequest, type QuickSubmitOptions } from './quick-creation-request'
 import type { PendingSmartGitHubSubmitResolution } from '../linked-work-items/source-selection-decisions'
 import { resolveAgentSessionLaunchRoute } from '@/lib/agent-session/launch/routing/agent-session-launch-plan'
@@ -92,8 +93,17 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
 
       const promptLinkedWorkItem = agent === null ? null : submitLinkedWorkItem
 
-      const { prompt: quickPrompt, draftPrompt: quickDraftPrompt } =
-        resolveQuickCreateLinkedWorkItemPrompt(promptLinkedWorkItem, trimmedNote)
+      const linkedPrompt = resolveQuickCreateLinkedWorkItemPrompt(promptLinkedWorkItem, trimmedNote)
+      const nameMessage = workspaceNameAsFirstMessage({
+        workspaceName,
+        nameIsAutoManaged,
+        hasAgent: agent !== null,
+        hasLinkedWorkItem: Boolean(promptLinkedWorkItem),
+        prompt: linkedPrompt.draftPrompt ?? linkedPrompt.prompt
+      })
+      const { prompt: quickPrompt, draftPrompt: quickDraftPrompt } = nameMessage
+        ? { prompt: nameMessage, draftPrompt: null }
+        : linkedPrompt
 
       const startupPolicySettlement = await settleComposerSubmit(
         persistSetupAgentStartupPolicy(),
@@ -152,6 +162,7 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
         agent,
         linkedWorkItem: submitLinkedWorkItem,
         note: trimmedNote,
+        nameMessage,
         repoId,
         executionHostId: selectedRepoExecutionHostId,
         settings,
