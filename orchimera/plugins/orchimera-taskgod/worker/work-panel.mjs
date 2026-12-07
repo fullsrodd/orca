@@ -6,7 +6,7 @@
 // The token never reaches the panel: no error text is passed on (only fixed reasons and codes), and
 // the answer carries no config.
 import { runOrca } from './orca-cli.mjs'
-import { workspaceNativeId } from './placement.mjs'
+import { isSameWorktree, workspaceNativeId } from './placement.mjs'
 import { TaskGodError } from './taskgod-client.mjs'
 
 /** The one request the panel sends (orca.panels.handle / plugin.request). */
@@ -40,7 +40,7 @@ const LIMIT = { title: 300, text: 1000, reason: 300, asks: 10, runs: 3, upcoming
 /** The same nativeId the ledger socket uses (`workspace:<instanceId>` from `orca worktree list`). */
 export async function workspaceNativeIdOf(workspaceId, run = runOrca) {
   const { worktrees = [] } = await run(['worktree', 'list'])
-  const wt = worktrees.find((w) => w.id === workspaceId)
+  const wt = worktrees.find((w) => isSameWorktree(w, workspaceId))
   if (!wt?.instanceId) {
     throw new Error(`この workspace（${workspaceId}）を Orca の一覧で見つけられません`)
   }

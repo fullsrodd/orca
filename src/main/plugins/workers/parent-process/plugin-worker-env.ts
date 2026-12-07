@@ -41,6 +41,7 @@ const WORKER_ENV_ALLOWLIST = [
   // Orchimera plugins' home and socket-dir overrides (paths): isolated runs must not touch the owner's ~/.orchimera.
   'ORCHIMERA_HOME',
   'ORCHIMERA_RUN_DIR',
+  'ORCHIMERA_ORCA_CLI',
   // The user's TLS trust settings (paths and a flag, not credentials), so corporate CAs verify.
   'NODE_EXTRA_CA_CERTS',
   'NODE_USE_SYSTEM_CA',

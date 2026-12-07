@@ -117,3 +117,19 @@ export function followUpPrompt(dispatch) {
   const ask = dispatch.user_instructions?.trim() || '前回の続きから、タスクの完了に向けて進めてください。'
   return `TaskGod からの続きの依頼です（タスク ${dispatch.task_id}）。\n\n${ask}`
 }
+
+/**
+ * Whether a `worktree list` row is the workspace the host named. Orca before the wt2 identity
+ * passed `repoId::path`; Orca 1.4.28x passes `identity:wt2:<host>:<instanceId>` (URI-encoded parts).
+ */
+export function isSameWorktree(row, workspaceId) {
+  if (typeof workspaceId !== 'string' || !row) return false
+  if (row.id === workspaceId) return true
+  const match = /^(?:identity:)?wt2:[^:]*:([^:]+)$/.exec(workspaceId)
+  if (!match || !row.instanceId) return false
+  try {
+    return decodeURIComponent(match[1]) === row.instanceId
+  } catch {
+    return false
+  }
+}

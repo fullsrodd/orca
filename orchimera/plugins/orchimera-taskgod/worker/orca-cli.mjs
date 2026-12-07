@@ -10,7 +10,12 @@ function cliPath() {
   }
   // The worker runs on Orca's own binary (Contents/MacOS/Orca); the CLI ships beside it.
   const bundled = join(dirname(process.execPath), '..', 'Resources', 'bin', 'orca')
-  return existsSync(bundled) ? bundled : 'orca'
+  if (existsSync(bundled)) {
+    return bundled
+  }
+  // An unpackaged Orca writes its CLI wrapper into its own profile; PATH may name another Orca.
+  const profileCli = process.env.ORCA_USER_DATA_PATH ? join(process.env.ORCA_USER_DATA_PATH, 'cli', 'bin', 'orca') : null
+  return profileCli && existsSync(profileCli) ? profileCli : 'orca'
 }
 
 export class OrcaCliError extends Error {

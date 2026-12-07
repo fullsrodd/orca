@@ -5,13 +5,13 @@ import { acquireSocketOwner, SocketOwnerError } from '../shared/socket-owner.mjs
 import { ensureWorkerSocketDir, workerSocketPath } from '../shared/socket-path.mjs'
 import { validateCaseBatch } from './case-ledger.mjs'
 import { runOrca } from './orca-cli.mjs'
-import { workspaceNativeId } from './placement.mjs'
+import { isSameWorktree, workspaceNativeId } from './placement.mjs'
 
 const METHODS = new Set(['GET', 'POST', 'PATCH'])
 
 async function nativeIdOf(worktreeId) {
   const { worktrees = [] } = await runOrca(['worktree', 'list'])
-  const wt = worktrees.find((w) => w.id === worktreeId)
+  const wt = worktrees.find((w) => isSameWorktree(w, worktreeId))
   if (!wt?.instanceId) {
     throw new Error(`この workspace（${worktreeId}）を Orca で見つけられません`)
   }
