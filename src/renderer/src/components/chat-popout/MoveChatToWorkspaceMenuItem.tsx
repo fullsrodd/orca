@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/context-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { getIndexedAllWorktrees } from '@/store/slices/worktrees/listing/worktree-catalog-index'
+import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { structuredAgentSessionTargetForTab } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import { moveChatToWorkspace } from '@/lib/agent-session/move/move-chat-to-workspace'
 import { useChatPopoutTarget } from './OpenChatPopoutMenuItem'
@@ -24,12 +25,11 @@ export function MoveChatToWorkspaceMenuItem({
 }): React.JSX.Element | null {
   const t = useTranslate()
   const chat = useChatPopoutTarget(worktreeId, unifiedTabId)
-  const worktreesByRepo = useAppStore((state) => state.worktreesByRepo)
   // Same execution host only: the conversation's files live where its agent ran.
   const destinations = useAppStore(
     useShallow((state) =>
       chat
-        ? getIndexedAllWorktrees(worktreesByRepo)
+        ? getIndexedAllWorktrees(selectWorktreesByRepo(state))
             .filter(
               (row) =>
                 row.id !== worktreeId &&
@@ -62,12 +62,14 @@ export function MoveChatToWorkspaceMenuItem({
         <FolderInput className="size-3.5 shrink-0" />
         {t('chatMove.moveToWorkspace', 'Move to Workspace')}
       </ContextMenuSubTrigger>
-      <ContextMenuSubContent className="scrollbar-sleek max-h-80 overflow-y-auto">
-        {rows.map(({ id, name }) => (
-          <ContextMenuItem key={id} onSelect={() => move(id)}>
-            <span className="truncate">{name}</span>
-          </ContextMenuItem>
-        ))}
+      <ContextMenuSubContent>
+        <div className="scrollbar-sleek max-h-80 overflow-y-auto">
+          {rows.map(({ id, name }) => (
+            <ContextMenuItem key={id} onSelect={() => move(id)}>
+              <span className="truncate">{name}</span>
+            </ContextMenuItem>
+          ))}
+        </div>
       </ContextMenuSubContent>
     </ContextMenuSub>
   )

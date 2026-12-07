@@ -9,7 +9,7 @@ import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import type { Store } from '../../persistence/loading-store/store'
 import { isTrustedUIRenderer } from '../ui'
 import { splitWorktreeId } from '../../../shared/worktree/id'
-import { claudeProfileHistoryDirs } from '../../claude-accounts/profiles/routing/claude-profile-installed-router'
+import { getClaudeProfileRouter } from '../../claude-accounts/profiles/routing/claude-profile-installed-router'
 import { resolveSessionFilePath } from '../../native-chat/session-file-resolver'
 import { encodeClaudeProjectPath } from '../../ai-vault/scanners/claude/claude-project-dir-encoding'
 
@@ -60,8 +60,7 @@ export function registerChatMoveHandlers(store: Store, ipc: IpcHandleRegistrar =
       if (!isTrustedUIRenderer(event.sender)) {
         return { ok: false, reason: 'untrusted' }
       }
-      const record =
-        typeof args === 'object' && args !== null ? (args as Record<string, unknown>) : {}
+      const record = isRecord(args) ? args : {}
       const sessionId = typeof record.sessionId === 'string' ? record.sessionId : ''
       const parsed =
         typeof record.toWorktreeId === 'string' ? splitWorktreeId(record.toWorktreeId) : null
@@ -79,11 +78,12 @@ export function registerChatMoveHandlers(store: Store, ipc: IpcHandleRegistrar =
       if (bucket.length > BUCKET_MAX) {
         return { ok: false, reason: 'path-too-long' }
       }
-      const defaultProjects = join(
-        process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'),
-        'projects'
-      )
-      const projectsDirs = [...new Set([...claudeProfileHistoryDirs('projects'), defaultProjects])]
+      // The same homes Claude's own conversation copy searches.
+      const router = getClaudeProfileRouter()
+      const homes = router
+        ? [router.systemDefaultHome(), ...router.accountHomes()]
+        : [process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude')]
+      const projectsDirs = [...new Set(homes.map((home) => join(home, 'projects')))]
       for (const projectsDir of projectsDirs) {
         const source = await resolveSessionFilePath('claude', sessionId, {
           claudeProjectsDir: projectsDir
