@@ -41,16 +41,16 @@
 | # | 入口・目的 | 移行先 | この候補の状態 | 証拠 | 旧表の状態 |
 |---|---|---|---|---|---|
 | 21 | 内蔵ブラウザを開く・読む・操作する | `orchimera-browser` | 実操作合格（内蔵ブラウザ） | 候補の orca-browser MCP を stdio で起動し、feat-a の内蔵ブラウザで open→snapshot（ref付き）→タブがワークスペースに出る | 部品済み |
-| 22 | 本人のChromeを開く・読む・操作する | `orchimera-browser` | 部品導入済み・実Chrome未確認 | Chrome登録変更は禁止のため隔離起動のみ。本人のNativeMessagingHosts無変化を毎操作で監視 | 部品済み |
+| 22 | 本人のChromeを開く・読む・操作する | `orchimera-browser` | 実操作合格（隔離Chrome） | 隔離プロファイルの試験用Chrome（Chrome for Testing 156、headless、--user-data-dir と専用NativeMessagingHosts、本人のChrome・登録は無変更をhashで確認）に候補の拡張を読み込み、拡張→ネイティブホスト→候補のorchimera-browserが接続。AIのMCPで「user's Chrome」で開く→読み取り（試験ストア）→クリック。本人の実Chromeでは未確認（登録変更が禁止のため） | 部品済み |
 | 23 | 取り消せない操作を本人確認で止める | `orchimera-browser` | 実操作合格（内蔵ブラウザ） | 試験ストアの「注文を確定する」click が承認無しで拒否され、サーバーに POST /order が届かない（hitsで確認） | 部品済み |
-| 24 | handoffで本人へ渡し、AIへ戻す | `orchimera-browser` | 一部実操作（内蔵ブラウザ） | handoff 中にページが変わり落ち着くと resumed で返り、AIが次の snapshot で取り戻す。実Chrome・スマホ・通知表示は未確認 | 実機未確認 |
+| 24 | handoffで本人へ渡し、AIへ戻す | `orchimera-browser` | 実操作合格（内蔵＋隔離Chrome） | 隔離プロファイルの試験用Chrome（Chrome for Testing 156、headless、--user-data-dir と専用NativeMessagingHosts、本人のChrome・登録は無変更をhashで確認）に候補の拡張を読み込み、拡張→ネイティブホスト→候補のorchimera-browserが接続。AIのMCPでhandoff中に本人役が操作→resumedで戻り、AIが次のsnapshotで取り戻す。スマホ・通知表示は#63 | 実機未確認 |
 | 25 | チャット横にChrome/ブラウザを統合表示 | 未定（プラグインAPI外） | 未確認 |  | 未着手 |
 | 26 | Macアプリ画面をスマホへ中継 | 補助アプリ/本家修正 | 未確認 |  | 未着手 |
 | 27 | Macロック中の中継 | 補助アプリ/本家修正 | 未確認 |  | 未着手 |
 | 28 | AIがMacアプリを本人へ渡し（ログイン・コード・権限・最終確認）、本人が止めて戻す。Macの前の本人の操作とぶつからない | 本体改変＋補助アプリ（実装経路は本人判断） | 未確認 |  | 未着手 |
 | 29 | WSLの自宅serveからWindowsのデスクトップをコンピューターユースで操作する | 本体改変（実装経路は本人判断） | 未確認 |  | 未着手 |
-| 30 | 内蔵ブラウザで取り消せない操作・本番サイトを止め、AI停止中は本人の入力だけ通す | `orchimera-browser` のMCP内蔵経路（`mcp/built-… | 未確認 |  | 実装中（部分実装） |
-| 31 | Chromeのプロファイル名・エージェントのカーソル・開いているタブを貸す・会話とタブの対応を再起動後も保つ | `orchimera-browser`＋本体拡張点（CHR-12は `worke… | 未確認 |  | 実装中（CHR-12のみ部品済み） |
+| 30 | 内蔵ブラウザで取り消せない操作・本番サイトを止め、AI停止中は本人の入力だけ通す | `orchimera-browser` のMCP内蔵経路（`mcp/built-… | 実操作合格（内蔵＋隔離Chrome） | 内蔵ブラウザ（前回）と隔離Chromeの両方で「注文を確定する」がbrowser_confirmation_requiredで止まり、handoffを促す文が返る。AI停止中の本人入力だけ通す動きは未確認 | 実装中（部分実装） |
+| 31 | Chromeのプロファイル名・エージェントのカーソル・開いているタブを貸す・会話とタブの対応を再起動後も保つ | `orchimera-browser`＋本体拡張点（CHR-12は `worke… | 一部実操作（隔離Chrome） | pagesにprofile「Chrome」・liveness・worktreeIdが出てタブとワークスペースが対応。カーソル表示・開いているタブを貸す・再起動後の対応保持は未確認 | 実装中（CHR-12のみ部品済み） |
 
 ## dot・Bots・仕事
 
