@@ -27056,6 +27056,9 @@
     },
     "messageTime": {
       "yesterday": "Yesterday {{time}}"
+    },
+    "inlineMedia": {
+      "unavailable": "Unable to show this file here."
     }
   },
   "quitAndStopAllSessions": {

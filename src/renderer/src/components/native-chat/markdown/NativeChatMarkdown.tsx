@@ -24,6 +24,8 @@ import {
   NativeChatMarkdownImage
 } from '../media/images/NativeChatMarkdownImage'
 import { NativeChatDeferredMarkdownImage } from '../media/images/NativeChatDeferredMarkdownImage'
+import { NativeChatInlineMedia } from '../media/inline/NativeChatInlineMedia'
+import { nativeChatInlineMediaKind } from '../media/inline/native-chat-inline-media-kind'
 import {
   CommentMarkdownCarouselImageContext,
   type CommentMarkdownCarouselImageRenderer
@@ -195,12 +197,16 @@ function createNativeChatImageExtension(
     components: {
       ...NATIVE_CHAT_TEXT_BLOCK_COMPONENTS,
       ...base.components,
-      img: ({ src, alt }) =>
-        renderImages ? (
+      img: ({ src, alt }) => {
+        const media = renderImages ? nativeChatInlineMediaKind(src) : null
+        return media ? (
+          <NativeChatInlineMedia kind={media.kind} pathText={media.pathText} alt={alt} />
+        ) : renderImages ? (
           <NativeChatDeferredMarkdownImage src={src} alt={alt} />
         ) : (
           <NativeChatMarkdownImageFallback src={src} alt={alt} Anchor={Anchor} />
-        ),
+        )
+      },
       a: (props) => {
         const renderAnchor = (children: ReactNode): ReactNode => (
           <NativeChatLinkPeek href={props.href}>

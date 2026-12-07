@@ -16,6 +16,7 @@ import { deriveNativeChatRowContent } from '../../../../../shared/native-chat/tr
 import { commentMarkdownRemarkPlugins } from '../../comment-markdown/comment-markdown-remark-plugins'
 import { remarkChatMath } from '../../comment-markdown/chat-markdown-math'
 import { remarkNativeChatFileDestinations } from './native-chat-markdown-file-destinations'
+import { nativeChatInlineMediaKind } from '../media/inline/native-chat-inline-media-kind'
 
 function sourceReader(visuals: boolean) {
   const parser = unified()
@@ -44,7 +45,8 @@ function sourceReader(visuals: boolean) {
         typeof node.properties.src === 'string'
       ) {
         const source = commentMarkdownUrlTransform(node.properties.src, 'src', node)
-        if (source) {
+        // Videos and PDFs draw inline but are not gallery images.
+        if (source && !nativeChatInlineMediaKind(source)) {
           images.push(source)
         }
       }

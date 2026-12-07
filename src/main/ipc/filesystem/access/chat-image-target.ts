@@ -9,10 +9,15 @@ import {
 } from '../../../filesystem/local-file-io/local-regular-file-read'
 import { windowsFsPath } from '../../../wsl/filesystem/wsl-unc-drive-fs-path'
 
-/** Chat draws images only (PDFs need another surface); Telegram's `.jpg` links lead to extensionless files, so those count by their bytes. */
+/** Chat draws images, videos and PDFs inline; Telegram's `.jpg` links lead to extensionless files, so those count by their bytes. */
 export async function isChatImageTarget(filePath: string): Promise<boolean> {
-  if (filePreviewForPath(filePath)?.kind === 'image') {
+  const kind = filePreviewForPath(filePath)?.kind
+  if (kind === 'image') {
     return true
+  }
+  if (kind === 'video' || kind === 'pdf') {
+    // Orchimera: only a regular file; a device or folder named `.mp4` is not media.
+    return (await stat(windowsFsPath(filePath))).isFile()
   }
   if (filePreviewExtension(filePath) !== '') {
     return false

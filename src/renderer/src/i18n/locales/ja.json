@@ -26610,6 +26610,9 @@
     },
     "messageTime": {
       "yesterday": "昨日 {{time}}"
+    },
+    "inlineMedia": {
+      "unavailable": "このファイルはここに表示できません。"
     }
   },
   "runtime": {
