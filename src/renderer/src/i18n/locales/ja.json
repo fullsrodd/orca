@@ -30802,5 +30802,8 @@
   "projectPin": {
     "pin": "ピン留め",
     "unpin": "ピン留めを外す"
+  },
+  "workspaceCard": {
+    "openCreatorTerminal": "作った端末を開く"
   }
 }

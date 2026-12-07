@@ -8,6 +8,8 @@ import {
 } from './WorktreeCardDetailSection'
 import { DetailHeader } from '../metadata/WorktreeCardMetadataControls'
 import { useTranslate } from '@/i18n/use-translate'
+import { Button } from '@/components/ui/button'
+import { focusRuntimeTerminalHandle } from '@/components/terminal-pane/links/handles/terminal-handle-links'
 
 export function WorktreeCardCliDetailSection({
   provenance
@@ -37,6 +39,22 @@ export function WorktreeCardCliDetailSection({
                 'Created via `orca worktree create`'
               )}
         </div>
+        {provenance.callerTerminalHandle ? (
+          // Orchimera (SBR-10): jump to the terminal that ran `orca worktree create`.
+          <Button
+            variant="link"
+            size="xs"
+            className="h-auto p-0 text-[11.5px]"
+            onClick={(event) => {
+              event.stopPropagation()
+              void focusRuntimeTerminalHandle(provenance.callerTerminalHandle!, null).catch(
+                () => {}
+              )
+            }}
+          >
+            {t('workspaceCard.openCreatorTerminal', 'Open the terminal that made it')}
+          </Button>
+        ) : null}
         {agentLabel ? (
           <div className="text-[11.5px] leading-snug text-muted-foreground break-words">
             {t(

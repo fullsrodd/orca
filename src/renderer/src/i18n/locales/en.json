@@ -31909,5 +31909,8 @@
   "projectPin": {
     "pin": "Pin",
     "unpin": "Unpin"
+  },
+  "workspaceCard": {
+    "openCreatorTerminal": "Open the terminal that made it"
   }
 }
