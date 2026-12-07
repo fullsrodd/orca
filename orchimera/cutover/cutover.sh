@@ -8,7 +8,9 @@ DRY=0
 [ "${1:-}" = "--dry-run" ] && DRY=1
 REPO=/Users/furutanidaiki/orchimera-plugins
 BUILDS=/Users/furutanidaiki/orca/builds.noindex
-OFFICIAL_SRC=$BUILDS/official-orca-1.4.286/Orca.app
+# The candidate package (official Orca + the host extensions this branch adds), built with
+# `pnpm run build:unpack` and copied here; CANDIDATE_APP points elsewhere for a dry run.
+OFFICIAL_SRC=${CANDIDATE_APP:-$BUILDS/orchimera-candidate/Orca.app}
 APP=/Applications/Orchimera.app
 OLD_UD="$HOME/Library/Application Support/Claudex Orca"
 NEW_UD="$HOME/Library/Application Support/orca"

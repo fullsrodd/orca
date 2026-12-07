@@ -24,7 +24,7 @@
 | 7 | OpenCodex/利用状況を truthful state で見る | `orchimera-workflow` | 実操作合格（読み取り） | 候補のステータスバーに本人の実OpenCodexの状態（接続中/不明）が出る。読み取りのみで設定は変更しない | 部品済み |
 | 8 | 端末型チャットの送信確定・追送・編集再送・終了後の再開（端末型を既定に残すか） | 本体改変または本家構造化チャットへ寄せる（実装経路は本人判断） | 実操作合格（stub TUI） | 端末で起動したClaude（フックを実行するTUI代役）をチャット表示にして: 送信→端末に入り返答表示（送信確定）、作業中の追送→作業後に順に処理、送信済みの依頼の「編集して送り直す」（本体拡張 cf279684641、端末型だけ）で本文が入力欄に戻り追記して再送、`exit`で終了後に本家「チャットで続行」で同じ会話（--resume）が続き新しい依頼に返答。本物のClaude TUIでは未確認 | 未着手 |
 | 9 | ソロ／チームの切替とチーム帯で人の対応が要る子を知る | 本体画面（実装経路は本人判断） | 実操作合格（stub） | 入力欄に「ソロ/チーム」切替（本体拡張 b7792d67fea）。チームを選ぶと「チーム · 次の送信で」になり、次の依頼が【チームオーケストレーション：統括を任せます】の指示（本家 orchestration worker-start を使う手順）で包まれてClaudeに届き、表示は「チーム」に戻る。戻すと【ソロに戻します】が付く。人の対応が要る子は本家Worker Dock（needs you）で表示 | 未着手 |
-| 10 | スマホが端末を使用中の知らせとPCでの取り戻し、Codexデスクトップ会話の読み取り表示 | 本体画面（実装経路は本人判断） | 未確認 |  | 未着手 |
+| 10 | スマホが端末を使用中の知らせとPCでの取り戻し、Codexデスクトップ会話の読み取り表示 | 本体画面（実装経路は本人判断） | 一部実操作（本家部品） | スマホが端末を使用中の帯「Your phone is in control」と「Take back」は本家 MobileDriverOverlay（スマホ経路で terminal.setDisplayMode auto は受理、表示の実確認は購読が要るため未確認）。Codexデスクトップ会話の読み取り: 隔離HOMEに originator「Codex Desktop」の記録を置き、AI金庫に会話として載り最初の依頼を読めることを確認 | 未着手 |
 | 11 | サイドバー上部のお願い一覧・dot入口 | `orchimera-browser` 右サイドバー「お願い」パネル＋純正Bots（dot入口は純正のBots欄） | 一部実操作（内蔵ブラウザのhandoff） | AIのhandoffが「AIからのお願い」に「ログインしてください（試験）・feat-a・いま」で出て、「開く」でmain→feat-aに切り替わり、handoff終了で一覧から消えた。Chrome・Macアプリ・承認待ち・未読の返事は未対応。サイドバー上部への常設は本体未改変（パネル） | 未着手 |
 | 12 | サイドバー/ボードのカード: 眠り区分・自動レーン移動・表示整理・状態区分の並び・プロジェクトのピン留め | 本体画面（実装経路は本人判断） | 一部実操作（本体拡張 4fbf2c3738e・015a82536a9、プラグイン f57fb0f748c） | 自動レーン: 作業開始でtodo→進行中、終了でレビュー中へ自動移動（orchimera-workflow、手動の位置は次の変化まで保持、完了は動かさない）。カード: プロジェクトを枠なし文字で表示、新カード表示（プライマリ札・重複ブランチ行なし・眠り印）を切替時の既定に。状態区分の並び（レビュー中→進行中→todo→独自→完了）を切替時に設定。プロジェクトのピン留め（メニュー・先頭へ・再起動後も保持）。眠り区分は本家の眠り印で代替（専用列は未移植） | 未着手 |
 | 13 | ボードで子ワークスペースを親カードに畳む・系譜ごとに削除・登録パスの作業場所を削除させない | 本家部品（仮説）＋本体改変（SBR-06） | 一部実操作（本家） | 系譜の畳み・系譜ごと削除・入れ子確認は本家に部品あり（画面での削除実行は未確認）。登録パス＝別作業ツリーのプロジェクト行は本人の34プロジェクト中0件で、本家の本体が登録パスの削除を拒否するため消失は起きない。メニュー出し分けの移植はしていない | 未着手 |
@@ -45,10 +45,10 @@
 | 23 | 取り消せない操作を本人確認で止める | `orchimera-browser` | 実操作合格（内蔵ブラウザ） | 試験ストアの「注文を確定する」click が承認無しで拒否され、サーバーに POST /order が届かない（hitsで確認） | 部品済み |
 | 24 | handoffで本人へ渡し、AIへ戻す | `orchimera-browser` | 実操作合格（内蔵＋隔離Chrome） | 隔離プロファイルの試験用Chrome（Chrome for Testing 156、headless、--user-data-dir と専用NativeMessagingHosts、本人のChrome・登録は無変更をhashで確認）に候補の拡張を読み込み、拡張→ネイティブホスト→候補のorchimera-browserが接続。AIのMCPでhandoff中に本人役が操作→resumedで戻り、AIが次のsnapshotで取り戻す。スマホ・通知表示は#63 | 実機未確認 |
 | 25 | チャット横にChrome/ブラウザを統合表示 | 未定（プラグインAPI外） | 実操作合格（隔離Chrome） | orchimera-browserの右サイドバー「Chrome」パネル（f252b1ee71a）: 前面の会話の作業場所で開いたChromeタブだけを並べ、画面を約1.5秒ごとに映し、画像のクリックをタブへ中継（試験ストアの「ログイン」を押して /login-done へ遷移）。別の作業場所を前面にすると一覧は空、そのタブの画面要求は拒否。内蔵ブラウザ・PDF・動画は本家の分割ペイン | 未着手 |
-| 26 | Macアプリ画面をスマホへ中継 | 補助アプリ/本家修正 | 未確認 |  | 未着手 |
-| 27 | Macロック中の中継 | 補助アプリ/本家修正 | 未確認 |  | 未着手 |
-| 28 | AIがMacアプリを本人へ渡し（ログイン・コード・権限・最終確認）、本人が止めて戻す。Macの前の本人の操作とぶつからない | 本体改変＋補助アプリ（実装経路は本人判断） | 未確認 |  | 未着手 |
-| 29 | WSLの自宅serveからWindowsのデスクトップをコンピューターユースで操作する | 本体改変（実装経路は本人判断） | 未確認 |  | 未着手 |
+| 26 | Macアプリ画面をスマホへ中継 | 補助アプリ/本家修正 | 契約確認（Mac画面許可・実機未確認） | Macアプリ中継を orchimera-browser に移植（mac-relay.mjs）。画面と入力は本家の orca computer（背景入力、前面化しない）。本人がMacでコマンド「Mac アプリ中継: スマホからの操作を許可」を実行するまでスマホには何も返さない。スマホと同じ経路（scope=mobileのペアリングコード・WebSocket）で隔離アプリへ（orca computer は試験用の代役に差し替え）: 許可前は拒否、許可後に画面1枚（800x600）取得、タップが窓座標 (100,150) のクリック、文字入力が type-text になる。本物のMacアプリ・画面収録許可では未確認 | 未着手 |
+| 27 | Macロック中の中継 | 補助アプリ/本家修正 | 契約確認（Macロック・実機未確認） | ロック中（ioreg の CGSSessionScreenIsLocked）は絵ではなく要素一覧を返し、要素の押下・値の設定だけ中継（focused test で確認）。実際のロック中操作は未確認 | 未着手 |
+| 28 | AIがMacアプリを本人へ渡し（ログイン・コード・権限・最終確認）、本人が止めて戻す。Macの前の本人の操作とぶつからない | 本体改変＋補助アプリ（実装経路は本人判断） | 契約確認（実機未確認） | MCP道具 computer_handoff を orchimera-browser に追加: アプリを本人に渡し、通知・お願い一覧に出し、本人がスマホで「戻す」と resumed で返る（スマホと同じ経路（scope=mobileのペアリングコード・WebSocket）で隔離アプリへ確認）。渡している間・本人がMacを操作中（入力から3秒以内）は、AIの orca computer を agent.tool.before で拒否（focused test）。Macを起こしておく caffeinate は渡している間だけ。本物のアプリでは未確認 | 未着手 |
+| 29 | WSLの自宅serveからWindowsのデスクトップをコンピューターユースで操作する | 本体改変（実装経路は本人判断） | 契約確認（自宅Windows未確認） | 本家の computer-use-windows 部品と orca serve（このMacでヘッドレス起動を確認、#34）がある。WSLの自宅serveからWindowsデスクトップの実操作は自宅実機が必要で未確認 | 未着手 |
 | 30 | 内蔵ブラウザで取り消せない操作・本番サイトを止め、AI停止中は本人の入力だけ通す | `orchimera-browser` のMCP内蔵経路（`mcp/built-… | 実操作合格（内蔵＋隔離Chrome） | 内蔵ブラウザ（前回）と隔離Chromeの両方で「注文を確定する」がbrowser_confirmation_requiredで止まり、handoffを促す文が返る。AI停止中の本人入力だけ通す動きは未確認 | 実装中（部分実装） |
 | 31 | Chromeのプロファイル名・エージェントのカーソル・開いているタブを貸す・会話とタブの対応を再起動後も保つ | `orchimera-browser`＋本体拡張点（CHR-12は `worke… | 一部実操作（隔離Chrome） | タブと会話（作業場所）の対応は page-worktrees.json に保存。隔離アプリを再起動し、Chrome再接続後も同じタブが同じ作業場所の一覧に戻ることを確認。プロファイル名・カーソル・タブを貸すは未確認 | 実装中（CHR-12のみ部品済み） |
 
@@ -60,7 +60,7 @@
 | 33 | Chathub・LINE・メールを候補化し、原文で未返信判定 | `orchimera-sources`＋`orchimera-taskgod`（… | 実操作合格（偽の原文） | sources MCP: メール3通（相手→本人返信→相手の追加依頼）を「未返信」、返信で終わるスレッドを「返信済み」と判定し、原文の完全一致引用で先回り材料が作られる。チャット側は#37でdotの会話から通した。Chathub本体からの取得は既存chathub MCPの役割（外部接続のため未確認） | 部品済み |
 | 34 | 自宅 serve で dot Bot の Automation が dispatch される | 本家Bots Automations（`--environment <自宅>` … | 契約確認（このMacで代替、自宅実機未確認） | 候補CLIの `orca serve`（ヘッドレス、隔離HOME・隔離userData、127.0.0.1）を起動し、dot Botの「dot 案件・担当追跡」を手動実行→completed（run 13）。自宅WindowsのWSLでは未確認 | 実機未確認 |
 | 35 | 自宅 serve で plugin の worker が常駐し続ける | 本家 plugin host（自宅 serve）＋`orchimera-task… | 契約確認（このMacで代替、自宅実機未確認） | 同じヘッドレスserveで7プラグイン（taskgod・browser・workflow・agent-care が running）が常駐。自宅WSLでの長時間常駐は未確認 | 実機未確認 |
-| 36 | Mac が止まっている間の通知が本人に届く | 本家通知（自宅 serve）＋ペアリング済みスマホ | 未確認 |  | 未着手 |
+| 36 | Mac が止まっている間の通知が本人に届く | 本家通知（自宅 serve）＋ペアリング済みスマホ | 契約確認（自宅実機未確認） | ヘッドレス serve に通知の購読・プッシュ登録（notifications.*、スマホ経路の paired-desktop）がある。Macが止まっている間に自宅serveから実スマホへ届くかは未確認 | 未着手 |
 | 37 | 先回り材料を案件状態へ変換 | `orchimera-dot-planning` | 実操作合格（stub） | dotのHome Chatから、取引先の原文「見積書を金曜までに送っていただけますか？」をsources_analyze_chat→sources_build_proactive_material（eligible）→dot_plan_case_transition（needs_user→add_then_set・通知あり）→orca bot item add/set で純正Item #2「取引先A様へ見積書を送る」が「対応が必要」に | 部品済み |
 | 38 | 定期チェック・案件追跡を自動実行 | 本家Bots Automations＋setup | 実操作合格（作成・ツール登録・手動実行、stub） | setup-dot-bot.mjs --apply で純正Automationsに「dot 先回りチェック」「dot 案件・担当追跡」を作成し、純正Botツールに orchimera-dot-planning を登録（bots/dot/.orca/bot-tools.json）。そのMCPを起動して dot_plan_case_transition・dot_reconcile_tracked_item を確認。定時実行の結果は未確認。`automations run` で「dot 案件・担当追跡」の run 2 が completed、追跡指示がdotのBot会話としてClaudeに届いた（stub）。実LLMでの Items 更新は未確認 | 部品済み |
 | 39 | 担当workerを完了条件まで追跡 | 本家Items＋planning | 実操作合格（stub） | dotからorchestration worker-start --item 2 で担当workerを起動し項目に結び付け（linkedItem #2）。dot_reconcile_tracked_item: 稼働中→継続、不明→終了扱いせず継続、完了だが条件未確認→follow_up、条件確認済み→done | 部品済み |
@@ -86,38 +86,38 @@
 | 54 | Claude評価アンケートで短文が消えない | `orchimera-agent-care` | 実操作合格 | 端末Claudeの環境に CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY=1（agent-care） | 部品済み |
 | 55 | アプリ停止・フリーズ時に復旧 | 外部keepalive更新 | 判定を候補で確認（dry-run） | keepaliveの写しを候補の隔離userDataへ向けdry-run: 生存pidを検出。候補は / に404を返すため旧判定では「無応答」になり誤再起動する欠陥を発見し、HTTPステータスが返れば応答ありに直す差し替えを cutover/update-keepalive.py に追加（往復確認済み）。凍結400秒→restart、停止→open、本人終了→何もしない。本番keepaliveは未変更 | 部品済み |
 | 56 | 会話を別のワークスペースへ移す | 本体（実装経路は本人判断） | 実操作合格（Claude・Codex、本体拡張） | チャットタブの右クリック「別のワークスペースへ移す」→同じホストのワークスペース一覧から選ぶと、会話の記録を移動先へ新しいIDで写し（作業フォルダも移動先に書き換え）、移動先で同じ会話として開き、元のタブは閉じる。移動後の送信は移動先フォルダで続き、二度目の移動も可。記録の無い会話は「まだ保存された会話がありません」で何もしない。Codexの会話・端末型タブの移動は未対応 Codex（d60793fce00）: 隔離HOMEのCodex記録を移動IPCで新しいIDに写し、session_meta・turn_contextの作業フォルダを移動先へ書き換え、AI金庫に移動先の作業フォルダの会話として載ることを確認（Codex本体での再開は未確認、外部認証のため） | 未着手 |
-| 57 | ホストのエージェントCLIに別端末からサインイン・反映用の終了・起動補正 | 本体（実装経路は本人判断） | 未確認 |  | 未着手 |
+| 57 | ホストのエージェントCLIに別端末からサインイン・反映用の終了・起動補正 | 本体（実装経路は本人判断） | 契約確認（認証禁止のため実行せず） | 別端末からホストのClaude/Codexにサインイン: 本家 accounts.hostSignInStart/Wait/SubmitCode/Cancel（公式スマホのアカウント画面）が候補にある。開始すると本物の認証に触れるため実行していない。反映用の終了・起動補正は #55 の keepalive 差し替え | 未着手 |
 | 58 | サーバー再起動後の端末タブ名・エージェント表示・会話の身元 | 本家部品（仮説） | 実操作合格（再起動の記録を再利用） | 隔離アプリを今回6回以上再起動した間、構造化チャットのタブ名（移動元の会話）・エージェント種別（claude）・会話ID（933ff6aa…）が保たれ、移動後も同じ会話として続いた。端末タブ名の保持も確認 | 実機未確認 |
 | 59 | 自動化のWebhookと手動実行 | 本家部品（仮説） | 一部実操作（手動実行） | 純正Automationsの手動実行は#38で確認。Webhookは本家ではOrca Cloud接続経由で、外部アカウント認証が要るため未確認 | 実機未確認 |
 | 60 | エージェントのフックで動く表示と処理（作業中・完了・承認待ち、前面のエージェント、最初の作業でのブランチ名の自動変更）が、入れ子のエージェントや別の作業場所のアプリで狂わず、承認待… | 本家部品（仮説） | 一部実操作（stub TUI） | 端末Claude代役が本物と同じフック（SessionStart・UserPromptSubmit・Stop・SessionEnd）を実行し、タブが作業中→完了の印に変わり、チャット表示が会話を見つけて追従。入れ子・別作業場所のアプリ・ブランチ名の自動変更は未確認 | 実機未確認 |
-| 61 | 端末のペインを開き直すとき、PTY が無いと報告されたペインで「持ち主が変わった」と止まらない | 本家部品（仮説） | 未確認 |  | 未着手 |
+| 61 | 端末のペインを開き直すとき、PTY が無いと報告されたペインで「持ち主が変わった」と止まらない | 本家部品（仮説） | 実操作合格（隔離） | 隔離アプリで端末の子プロセス（シェル）をpid指定で終了させPTYの無いペインを作り、画面を再読込して作業場所を開き直しても terminal_pane_owner_changed は0件（app.log）で、ペインは止まらず表示 | 未着手 |
 
 ## スマホ・通知
 
 | # | 入口・目的 | 移行先 | この候補の状態 | 証拠 | 旧表の状態 |
 |---|---|---|---|---|---|
 | 62 | スマホで会話・引用・添付・改名・モデル選択 | 本家公式アプリ | 契約確認（実機未確認） | 共通契約: 本家公式スマホアプリが呼ぶRPC 374個はすべて候補に登録（不足0）。scope=mobileのペアリングコードでWebSocket接続し、worktree一覧・bot一覧を取得。会話送信（agentSession.send）・添付・改名・モデル一覧は公式アプリの機能で、候補側RPCあり | 未着手 |
-| 63 | スマホで承認・handoff・通知 | 本家＋プラグイン | 一部契約確認（実機未確認） | 共通契約: 本家公式スマホアプリが呼ぶRPC 374個はすべて候補に登録（不足0）。scope=mobileのペアリングコードでWebSocket接続し、worktree一覧・bot一覧を取得。承認・通知（notifications.*）は公式アプリ。旧Hubのお願い一覧（attention.list、旧Hub attention 493行）は未移植 | 未着手 |
-| 64 | スマホ単体Claude/Codex | 独立部品 | 未移植 | 旧Hubの device-agent（1,057行）未移植。公式アプリに相当機能なし | 未着手 |
-| 65 | AIによるスマホ操作 | 独立部品 | 未移植 | 旧Hubの device-agent（1,057行）未移植 | 未着手 |
-| 66 | スマホのdot入口（接続先・dot専用の委任許可・渡されたページだけを開く画面） | Hub改変または本家Botsアプリ（実装経路は本人判断） | 一部契約確認（実機未確認） | 共通契約: 本家公式スマホアプリが呼ぶRPC 374個はすべて候補に登録（不足0）。scope=mobileのペアリングコードでWebSocket接続し、worktree一覧・bot一覧を取得。dotは純正Botsとして公式アプリのBots画面から開く（bots.* あり）。dot専用の委任許可・渡されたページだけの画面（pairing.dotHome）は未移植 | 未着手 |
+| 63 | スマホで承認・handoff・通知 | 本家＋プラグイン | 契約確認（スマホ実機未確認） | スマホと同じ経路（scope=mobileのペアリングコード・WebSocket）で隔離アプリへmobile.attention.list（新設 orchimera.request 経由）を呼び、AIが渡したMacアプリが「computer-handoff」のお願いとして並ぶ。Hubのホーム帯にお願い一覧を移植（9580b921c89）。承認・通知は公式アプリ | 未着手 |
+| 64 | スマホ単体Claude/Codex | 独立部品 | 移植済み（実機未確認） | 旧Hubのスマホ本体ターミナル（device-agent 一式・Termux連携のネイティブ部品 orca-device-agent・with-device-agent.js）をHub版にだけ載せた（ORCA_MOBILE_VARIANT=hub）。型検査・Expo設定の評価は通過。Androidビルドは自宅Windows（Macは禁止）、実機未確認。同梱の local_agent テスト22件中1件は旧版でも同じく失敗 | 未着手 |
+| 65 | AIによるスマホ操作 | 独立部品 | 移植済み（実機未確認） | 旧Hubの AIによるスマホ操作（phone_mcp.py・アクセシビリティ部品 orca-phone-control・PhoneControlCard）をHub版にだけ載せた。phone_mcp のテストは通過。実機未確認 | 未着手 |
+| 66 | スマホのdot入口（接続先・dot専用の委任許可・渡されたページだけを開く画面） | Hub改変または本家Botsアプリ（実装経路は本人判断） | 実装・契約確認（実機未確認） | Hubのホーム帯の「dot」は、接続中のコンピューターで「dot」という純正Botを探し、公式アプリのBotリンク（publishBotLink）でそのHomeを開く（旧Hubの専用dot画面・pairing.dotHome委任は作らず純正Botsに一本化）。型検査通過、実機未確認 | 未着手 |
 | 67 | スマホのdot会話・作業/案件/予定済み/設定タブ・添付 | 本家Botsアプリ（仮説）＋Hub | 契約確認（実機未確認） | 共通契約: 本家公式スマホアプリが呼ぶRPC 374個はすべて候補に登録（不足0）。scope=mobileのペアリングコードでWebSocket接続し、worktree一覧・bot一覧を取得。dot会話・添付は公式アプリのBots会話。作業/案件/予定は純正Items・Automations（公式アプリにあり） | 実機未確認 |
-| 68 | スマホのブラウザ操作（引き継ぎバナー・本人入力・タッチパッド・Chromeタブ一覧と知らせ） | Hub改変（実装経路は本人判断）＋`orchimera-browser` | 一部契約確認（実機未確認） | 共通契約: 本家公式スマホアプリが呼ぶRPC 374個はすべて候補に登録（不足0）。scope=mobileのペアリングコードでWebSocket接続し、worktree一覧・bot一覧を取得。公式アプリの内蔵ブラウザ（browser.screencast・tabCreate・dialog）。Chromeタブ一覧と知らせ・タッチパッド（browser.automationControl）は未移植 | 未着手 |
-| 69 | Hubの接続維持・資格情報の保持・キーボード・スワイプ/マイク・日本語表記・Hubビルド表示 | Hub改変（実装経路は本人判断） | 一部（公式アプリ） | 接続ログ・トラブルシュートは公式アプリ。資格情報の保持・Hubビルド表示（mobile.reportHubBuild）は未移植 | 未着手 |
-| 70 | Hubの別ビルド（本家公式アプリと並べて入れる）と、Macで公開したHubへのアプリ内更新 | Hub改変（実装経路は本人判断） | 未移植 | 公式アプリにアプリ内更新（app-update）あり。Hubの別ビルドとMacで公開したHubへの更新は未移植 | 未着手 |
-| 71 | Hubのホームから dot・音声・判断・チャット（Chathub）を開く | Hub改変（実装経路は本人判断） | 未移植 | 旧Hubのホーム（hub 432行・Chathub入口）未移植 | 未着手 |
+| 68 | スマホのブラウザ操作（引き継ぎバナー・本人入力・タッチパッド・Chromeタブ一覧と知らせ） | Hub改変（実装経路は本人判断）＋`orchimera-browser` | 一部移植（実機未確認） | Macアプリ中継の画面は移植。Chromeタブの引き継ぎバナー部品（MobileBrowserHandoffBanner）を移植。Chromeタブ一覧・知らせ・タッチパッド（browser.automationControl）は公式アプリの内蔵ブラウザで代替、旧Hub専用操作は未移植 | 未着手 |
+| 69 | Hubの接続維持・資格情報の保持・キーボード・スワイプ/マイク・日本語表記・Hubビルド表示 | Hub改変（実装経路は本人判断） | 一部（公式アプリ＋Hub） | 接続維持・資格情報は公式アプリ。Hubビルド表示: スマホが接続ごとに mobile.hub.reportBuild で使用中ビルドを報告し、Mac の orchimera-hub パネル「Hub」に公開中ビルドと並べて出る（スマホと同じ経路（scope=mobileのペアリングコード・WebSocket）で隔離アプリへ呼び、versionCode 4321 が記録されることを確認）。キーボード・マイク周りの旧Hub個別改修は未移植 | 未着手 |
+| 70 | Hubの別ビルド（本家公式アプリと並べて入れる）と、Macで公開したHubへのアプリ内更新 | Hub改変（実装経路は本人判断） | 実装済み（Androidビルド・実機未確認） | Hub別ビルド: app.config.js に ORCA_MOBILE_VARIANT=hub のときだけ名前「Orchimera」・jp.walkers.orcahub・minSdk34・Hub用プラグインを足す形で移植（本家ビルドは不変、両方の expo config 評価で確認）。アプリ内更新: HubUpdateBanner（orca-hub-updater）と公開スクリプト（orchimera-hub/scripts/hub-publish-android.sh、自宅Windowsでビルド）を移植。APK作成と更新の実機確認は未確認（Macでのビルド禁止） | 未着手 |
+| 71 | Hubのホームから dot・音声・判断・チャット（Chathub）を開く | Hub改変（実装経路は本人判断） | 移植済み（実機未確認） | Hubのホーム帯（dot・Bots・音声・判断・チャット）と「仕事の台帳・片付け・スマホ本体」の入口、Chathubを開く hub-chat 画面を、公式ホームのタブの上に Hub版だけ表示（isOrchimeraHubBuild）。音声・判断は埋め込みライブラリ（自宅ビルド）が必要。型検査・web版の束（19経路、本家と同数）検査は通過 | 未着手 |
 | 72 | スマホで新しいワークスペースを作るときに、最初の指示と添付をエージェントへ渡す | Hub改変（実装経路は本人判断） | 契約確認（実機未確認） | 共通契約: 本家公式スマホアプリが呼ぶRPC 374個はすべて候補に登録（不足0）。scope=mobileのペアリングコードでWebSocket接続し、worktree一覧・bot一覧を取得。スマホと同じペアリング経路で worktree create --agent claude --prompt を実行し、作成と端末Claudeの起動引数に最初の指示が入ることを確認。添付は未確認 | 未着手 |
-| 73 | スマホのワークスペース一覧をPCのボードと同じ状態区分で見て、古いワークスペースを片付ける | 本家部品（仮説）＋Hub改変（片付けは実装経路は本人判断） | 一部（公式アプリ） | 一覧と状態は公式アプリ。スマホからの片付け（旧Hub workspace-cleanup 410行）は未移植 | 未着手 |
-| 74 | スマホで仕事の台帳（TaskGod）を見て、確認待ちに答える（タスクの画面の置き換え） | Hub改変（実装経路は本人判断）＋`orchimera-taskgod`（台帳の… | 未移植 | 旧Hubの台帳画面（ledger 1,101行、ledger.* RPC）未移植。TaskGodはプラグイン化したためスマホへ出す経路が未設計 | 未着手 |
+| 73 | スマホのワークスペース一覧をPCのボードと同じ状態区分で見て、古いワークスペースを片付ける | 本家部品（仮説）＋Hub改変（片付けは実装経路は本人判断） | 移植済み（実機未確認） | スマホの片付け画面（旧Hub workspace-cleanup）をHub版の /orchimera/[hostId]/cleanup に移植（本家の worktree 読み取りと削除RPCを使用）。型検査通過。一覧と状態区分は公式アプリ | 未着手 |
+| 74 | スマホで仕事の台帳（TaskGod）を見て、確認待ちに答える（タスクの画面の置き換え） | Hub改変（実装経路は本人判断）＋`orchimera-taskgod`（台帳の… | 契約確認（スマホ実機未確認） | TaskGod台帳: orchimera-taskgod に mobile.ledger.overview/context/personViewer/personAction を追加し、ホストの orchimera.request（スマホ経路のみ、mobile.* だけ許可）から呼ぶ。スマホと同じ経路（scope=mobileのペアリングコード・WebSocket）で隔離アプリへ偽TaskGodに対し overview 取得、確認待ちに「はい」と回答 → TaskGodに X-Ledger-As: person で届く。mobile.* 以外の名前・未許可プラグインは拒否。スマホ画面（MobileTaskGodScreen・MobileLedgerScreen）を Hub版に移植、型検査通過 | 未着手 |
 
 ## 切り替え・差し戻し
 
 | # | 入口・目的 | 移行先 | この候補の状態 | 証拠 | 旧表の状態 |
 |---|---|---|---|---|---|
-| 75 | 現行データを失わず公式版へ切り替える | `cutover/` | 未確認 |  | 実機未確認 |
-| 76 | 本人の明示指示だけで旧版へ戻す | `rollback.sh --user-said` | 未確認 |  | 部品済み |
-| 77 | 別開発セッションのswapと競合しない | 切替ロック/運用変更 | 未確認 |  | 未着手 |
-| 78 | 全必須行合格後に一度だけ本番切替 | 最終工程 | 未確認 |  | 未着手 |
+| 75 | 現行データを失わず公式版へ切り替える | `cutover/` | 準備済み（本番切替は禁止のため未実施） | cutover.sh は候補パッケージ（本体拡張入り、CANDIDATE_APP または builds.noindex/orchimera-candidate/Orca.app）を入れるよう修正、構文検査済み。データ写しは clone-userdata.py（既存行で確認）。本番の切替は未実施 | 実機未確認 |
+| 76 | 本人の明示指示だけで旧版へ戻す | `rollback.sh --user-said` | 準備済み（未実施） | rollback.sh は --user-said（本人の言葉）が無いと拒否。本番では未実施 | 部品済み |
+| 77 | 別開発セッションのswapと競合しない | 切替ロック/運用変更 | 未実施（本番切替の手順内） | cutover.sh は旧版や隔離公式版が動いている間は止まる前提条件を持つ。別セッションのswapとの競合確認は本番切替時 | 未着手 |
+| 78 | 全必須行合格後に一度だけ本番切替 | 最終工程 | 未実施（本人承認待ち） | 全必須行が実機確認を終えた後、本人の承認で一度だけ実行する | 未着手 |
 
 ## 候補パッケージの主要導線（2026-12-07）
 
