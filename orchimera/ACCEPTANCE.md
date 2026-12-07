@@ -57,7 +57,7 @@
 | # | 入口・目的 | 移行先 | この候補の状態 | 証拠 | 旧表の状態 |
 |---|---|---|---|---|---|
 | 32 | dotと会話し記憶を使う | 本家Bot＋移行スクリプト | 実操作合格（fixture） | 純正「新規ボット」でdot作成→Home Chatで会話、純正Home/Items/オートメーション表示 | 部品済み |
-| 33 | Chathub・LINE・メールを候補化し、原文で未返信判定 | `orchimera-sources`＋`orchimera-taskgod`（… | 未確認 |  | 部品済み |
+| 33 | Chathub・LINE・メールを候補化し、原文で未返信判定 | `orchimera-sources`＋`orchimera-taskgod`（… | 実操作合格（偽の原文） | sources MCP: メール3通（相手→本人返信→相手の追加依頼）を「未返信」、返信で終わるスレッドを「返信済み」と判定し、原文の完全一致引用で先回り材料が作られる。チャット側は#37でdotの会話から通した。Chathub本体からの取得は既存chathub MCPの役割（外部接続のため未確認） | 部品済み |
 | 34 | 自宅 serve で dot Bot の Automation が dispatch される | 本家Bots Automations（`--environment <自宅>` … | 未確認 |  | 実機未確認 |
 | 35 | 自宅 serve で plugin の worker が常駐し続ける | 本家 plugin host（自宅 serve）＋`orchimera-task… | 未確認 |  | 実機未確認 |
 | 36 | Mac が止まっている間の通知が本人に届く | 本家通知（自宅 serve）＋ペアリング済みスマホ | 未確認 |  | 未着手 |
