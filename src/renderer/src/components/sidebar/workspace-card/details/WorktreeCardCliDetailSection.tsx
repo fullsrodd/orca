@@ -43,8 +43,7 @@ export function WorktreeCardCliDetailSection({
           // Orchimera (SBR-10): jump to the terminal that ran `orca worktree create`.
           <Button
             variant="link"
-            size="xs"
-            className="h-auto p-0 text-[11.5px]"
+            size="inlineText"
             onClick={(event) => {
               event.stopPropagation()
               void focusRuntimeTerminalHandle(provenance.callerTerminalHandle!, null).catch(
