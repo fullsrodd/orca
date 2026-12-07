@@ -1,6 +1,7 @@
 // Plugin worker: owns what only the host API can do (notifications, status bar) for the MCP servers,
 // and the relay to the person's own Chrome (the Orchimera extension through native messaging).
 import { registerRequestsPanel } from './requests-panel.mjs'
+import { registerChromeViewPanel } from './chrome-view-panel.mjs'
 import { acquireSocketOwners } from '../shared/socket-owner.mjs'
 import { chromeRelaySocketPath, ensureWorkerSocketDir, workerSocketPath } from '../shared/socket-path.mjs'
 import { ChromeRelayService } from './chrome/service.mjs'
@@ -140,6 +141,7 @@ export default async function activate(orca, deps = {}) {
   })
   service.subscribe({ pagesChanged: () => void showStatus() })
   registerRequestsPanel(orca, status)
+  registerChromeViewPanel(orca, { commands, service })
   production.start()
   if (orca.commands?.register) {
     registerBuiltInControl(orca, { path: controlPath, onChange: showStatus })

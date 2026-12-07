@@ -50,6 +50,12 @@
         "title": "お願い",
         "icon": "bell",
         "entry": "panel/requests.html"
+      },
+      {
+        "id": "chrome-view",
+        "title": "Chrome",
+        "icon": "globe",
+        "entry": "panel/chrome-view.html"
       }
     ]
   },
