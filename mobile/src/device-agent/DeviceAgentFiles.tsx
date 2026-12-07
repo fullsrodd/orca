@@ -3,7 +3,7 @@ import * as DocumentPicker from 'expo-document-picker'
 import { useState } from 'react'
 import { Alert, Text, TextInput, View } from 'react-native'
 import { colors } from '../theme/hub-theme'
-import { deviceRequest, planSchema } from './device-agent-client'
+import { deviceRequest, planSchema, type DeviceAgentRequestBody } from './device-agent-client'
 import { Action, Card, styles } from './device-agent-controls'
 
 export function DeviceAgentFiles({
@@ -19,7 +19,7 @@ export function DeviceAgentFiles({
   connected: boolean
   run: (work: () => Promise<unknown>) => Promise<void>
   refresh: () => Promise<void>
-  reviewProposal: (operation: 'plan', body: object) => void
+  reviewProposal: (operation: 'plan', body: DeviceAgentRequestBody) => void
   result: string
   setResult: (value: string) => void
 }) {

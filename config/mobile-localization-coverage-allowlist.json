@@ -791,5 +791,81 @@
     "text": "https://github.com/owner/repo",
     "dynamic": false,
     "count": 1
+  },
+  {
+    "filePath": "mobile/app/hub-chat.tsx",
+    "reason": "Orchimera Hub (ORCA_MOBILE_VARIANT=hub): a Walkers-only Japanese build; the official build never shows it."
+  },
+  {
+    "filePath": "mobile/src/attention/MobileHomeAttentionSection.tsx",
+    "reason": "Orchimera Hub (ORCA_MOBILE_VARIANT=hub): a Walkers-only Japanese build; the official build never shows it."
+  },
+  {
+    "filePath": "mobile/src/computer-relay/mobile-computer-relay-model.ts",
+    "reason": "Orchimera Hub (ORCA_MOBILE_VARIANT=hub): a Walkers-only Japanese build; the official build never shows it."
+  },
+  {
+    "filePath": "mobile/src/computer-relay/MobileComputerRelayElementList.tsx",
+    "reason": "Orchimera Hub (ORCA_MOBILE_VARIANT=hub): a Walkers-only Japanese build; the official build never shows it."
+  },
+  {
+    "filePath": "mobile/src/computer-relay/MobileComputerRelayScreen.tsx",
+    "reason": "Orchimera Hub (ORCA_MOBILE_VARIANT=hub): a Walkers-only Japanese build; the official build never shows it."
+  },
+  {
+    "filePath": "mobile/src/device-agent/DeviceAgentFiles.tsx",
+    "reason": "Orchimera Hub (ORCA_MOBILE_VARIANT=hub): a Walkers-only Japanese build; the official build never shows it."
+  },
+  {
+    "filePath": "mobile/src/device-agent/DeviceAgentLauncher.tsx",
+    "reason": "Orchimera Hub (ORCA_MOBILE_VARIANT=hub): a Walkers-only Japanese build; the official build never shows it."
+  },
+  {
+    "filePath": "mobile/src/device-agent/DeviceAgentSetup.tsx",
+    "reason": "Orchimera Hub (ORCA_MOBILE_VARIANT=hub): a Walkers-only Japanese build; the official build never shows it."
+  },
+  {
+    "filePath": "mobile/src/device-agent/DeviceTerminalScreen.tsx",
+    "reason": "Orchimera Hub (ORCA_MOBILE_VARIANT=hub): a Walkers-only Japanese build; the official build never shows it."
+  },
+  {
+    "filePath": "mobile/src/device-agent/PhoneControlCard.tsx",
+    "reason": "Orchimera Hub (ORCA_MOBILE_VARIANT=hub): a Walkers-only Japanese build; the official build never shows it."
+  },
+  {
+    "filePath": "mobile/src/hub/HubUpdateBanner.tsx",
+    "reason": "Orchimera Hub (ORCA_MOBILE_VARIANT=hub): a Walkers-only Japanese build; the official build never shows it."
+  },
+  {
+    "filePath": "mobile/src/hub/WalkersHubBar.tsx",
+    "reason": "Orchimera Hub (ORCA_MOBILE_VARIANT=hub): a Walkers-only Japanese build; the official build never shows it."
+  },
+  {
+    "filePath": "mobile/src/ledger/MobileLedgerScreen.tsx",
+    "reason": "Orchimera Hub (ORCA_MOBILE_VARIANT=hub): a Walkers-only Japanese build; the official build never shows it."
+  },
+  {
+    "filePath": "mobile/src/ledger/MobileLedgerViewer.web.tsx",
+    "reason": "Orchimera Hub (ORCA_MOBILE_VARIANT=hub): a Walkers-only Japanese build; the official build never shows it."
+  },
+  {
+    "filePath": "mobile/src/ledger/MobileTaskGodDetail.tsx",
+    "reason": "Orchimera Hub (ORCA_MOBILE_VARIANT=hub): a Walkers-only Japanese build; the official build never shows it."
+  },
+  {
+    "filePath": "mobile/src/ledger/MobileTaskGodScreen.tsx",
+    "reason": "Orchimera Hub (ORCA_MOBILE_VARIANT=hub): a Walkers-only Japanese build; the official build never shows it."
+  },
+  {
+    "filePath": "mobile/src/orchimera/HubScreenFrame.tsx",
+    "reason": "Orchimera Hub (ORCA_MOBILE_VARIANT=hub): a Walkers-only Japanese build; the official build never shows it."
+  },
+  {
+    "filePath": "mobile/src/orchimera/OrchimeraHubStrip.tsx",
+    "reason": "Orchimera Hub (ORCA_MOBILE_VARIANT=hub): a Walkers-only Japanese build; the official build never shows it."
+  },
+  {
+    "filePath": "mobile/src/workspace-cleanup/MobileWorkspaceCleanupScreen.tsx",
+    "reason": "Orchimera Hub (ORCA_MOBILE_VARIANT=hub): a Walkers-only Japanese build; the official build never shows it."
   }
 ]

@@ -227,6 +227,7 @@ export function computerRelayRefusedNotice(reason: string | undefined): string {
       return '画面が変わりました。もう一度押してください'
     case 'not_settable':
       return 'この欄には入れられません'
+    case undefined:
     default:
       return 'Mac の前で操作されているため、この操作はスマホからできません'
   }

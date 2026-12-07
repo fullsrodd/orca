@@ -13,7 +13,8 @@ import {
   pairingToken,
   parseSnapshot,
   planSchema,
-  type Snapshot
+  type Snapshot,
+  type DeviceAgentRequestBody
 } from './device-agent-client'
 
 export default function DeviceTerminalScreen() {
@@ -106,7 +107,7 @@ export default function DeviceTerminalScreen() {
         }
       ]
     )
-  const reviewProposal = (operation: 'plan' | 'proposal', body: object = {}) =>
+  const reviewProposal = (operation: 'plan' | 'proposal', body: DeviceAgentRequestBody = {}) =>
     void run(async () => {
       const proposal = planSchema.parse(await deviceRequest(operation, body))
       Alert.alert(

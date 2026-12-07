@@ -118,9 +118,9 @@ export function PhoneControlCard() {
       {status?.log.length ? (
         <View style={styles.stepBody}>
           <Text style={styles.note}>直近の操作</Text>
-          {status.log.map((entry, index) => (
+          {status.log.map((entry) => (
             <InfoRow
-              key={`${entry.time}-${index}`}
+              key={`${entry.time}-${entry.action}-${entry.target}`}
               label={clock(entry.time)}
               value={`${actionNames[entry.action] ?? entry.action} ${entry.target} — ${resultNames[entry.result] ?? entry.result}`}
             />

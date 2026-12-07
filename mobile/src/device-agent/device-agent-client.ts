@@ -63,7 +63,13 @@ export const planSchema = z.object({
     target: z.string().optional()
   })
 })
-export async function deviceRequest(operation: string, body: object = {}): Promise<unknown> {
+/** A JSON body for one device-agent operation. */
+export type DeviceAgentRequestBody = Readonly<Record<string, unknown>>
+
+export async function deviceRequest(
+  operation: string,
+  body: DeviceAgentRequestBody = {}
+): Promise<unknown> {
   if (!deviceAgentNative) {
     throw new Error('Androidアプリが必要です')
   }
