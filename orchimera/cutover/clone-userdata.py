@@ -33,7 +33,31 @@ def main():
             failures.extend(real)
     if failures:
         sys.exit('clone failed:\n' + '\n'.join(failures[:20]))
+    apply_orchimera_defaults(os.path.join(target, 'orca-data.json'))
     print(f'cloned {source} -> {target}')
+
+
+# Settings Orchimera's own UI behaved as, applied to the clone only (the source is never written).
+ORCHIMERA_SETTINGS = {
+    # The card layout without the primary badge, the repeated branch line or the host chip (SBR-07),
+    # with sleeping workspaces marked (SBR-02).
+    'experimentalNewWorktreeCardStyle': True,
+}
+
+
+def apply_orchimera_defaults(data_path):
+    import json
+    if not os.path.exists(data_path):
+        return
+    with open(data_path, encoding='utf-8') as f:
+        data = json.load(f)
+    settings = data.setdefault('settings', {})
+    for key, value in ORCHIMERA_SETTINGS.items():
+        settings.setdefault(key, value)
+    tmp = data_path + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(data, f)
+    os.replace(tmp, data_path)
 
 
 if __name__ == '__main__':
