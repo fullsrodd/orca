@@ -65,8 +65,8 @@
 | 38 | 定期チェック・案件追跡を自動実行 | 本家Bots Automations＋setup | 実操作合格（作成・ツール登録・手動実行、stub） | setup-dot-bot.mjs --apply で純正Automationsに「dot 先回りチェック」「dot 案件・担当追跡」を作成し、純正Botツールに orchimera-dot-planning を登録（bots/dot/.orca/bot-tools.json）。そのMCPを起動して dot_plan_case_transition・dot_reconcile_tracked_item を確認。定時実行の結果は未確認。`automations run` で「dot 案件・担当追跡」の run 2 が completed、追跡指示がdotのBot会話としてClaudeに届いた（stub）。実LLMでの Items 更新は未確認 | 部品済み |
 | 39 | 担当workerを完了条件まで追跡 | 本家Items＋planning | 未確認 |  | 部品済み |
 | 40 | 旧dot Items/案件履歴を移す | `scripts/migrate-dot-history.mjs`＋認可されたB… | 未確認 |  | 実装中 |
-| 41 | dotの音声通話 | `dot-bots-bridge`＋既存voice-bridge | 未確認 |  | 部品済み |
-| 42 | `⌥Space`からdotへ質問 | `dot-bots-bridge` macOS補助部品 | 未確認 |  | 部品済み |
+| 41 | dotの音声通話 | `dot-bots-bridge`＋既存voice-bridge | 部品導入済み（通信路は確認） | 音声アダプタが使う bots.list/agentSession.history/send が候補で応答（#42と同じ経路）。実通話・voice-bridge差替えは未確認 | 部品済み |
+| 42 | `⌥Space`からdotへ質問 | `dot-bots-bridge` macOS補助部品 | 一部実操作（通信路） | quick-ask-rpc.mjs が候補の runtime socket で純正dotの Home Chat へ送信し receipt を得て、Claude入力に届き、history で返答を読めた（stub）。⌥Space のパネル表示・キー操作は未確認（画面に出すため） | 部品済み |
 | 43 | AI社員をBotとして使う | 本家Bots | 未確認 |  | 部品済み |
 | 44 | 旧dot会話履歴（`dot-messages.jsonl`）を失わない | `scripts/dot-history-bundle.mjs`・`script… | 未確認 |  | 部品済み |
 | 45 | 期限リマインド・朝夕ダイジェスト・TaskGod期限の案件化を常駐で知らせる | `orchimera-taskgod` のworker（`worker/dead… | 未確認 |  | 実装中（TaskGod期限のみ部品済み） |
