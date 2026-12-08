@@ -58,6 +58,8 @@ if (!bot) throw new Error(`Bot ${JSON.stringify(botName)} does not exist; create
 
 const listedTools = json(['bot', 'tools', '--bot', botName])
 const existingTool = listedTools.own?.find((entry) => entry.name === 'orchimera-dot-planning')
+// The cutover also gives Codex this server; a bot inherits it from there, so an own copy is not needed.
+const inheritedTool = JSON.stringify(listedTools).includes('orchimera-dot-planning') && !existingTool
 if (existingTool && !String(existingTool.detail ?? '').includes('item-planning') && !String(existingTool.detail ?? '').includes('server.mjs')) {
   throw new Error('A different orchimera-dot-planning tool already exists; refusing to replace it.')
 }
@@ -93,7 +95,7 @@ const listedAutomations = json(['automations', 'list'])
 const automations = listedAutomations.automations ?? []
 const changes = []
 
-if (!existingTool) {
+if (!existingTool && !inheritedTool) {
   changes.push({ kind: 'add-tool', name: 'orchimera-dot-planning', command: toolCommand })
   run(['bot', 'tools', 'add', toolCommand, '--name', 'orchimera-dot-planning', '--bot', botName], {
     mutate: true

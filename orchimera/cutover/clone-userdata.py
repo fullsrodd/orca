@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """APFS-clones Orchimera's profile into the official app's, leaving out what is Orchimera's alone.
 
-Clones cost no disk until either side changes a file. Sockets, locks and Orchimera's own terminal
-daemon copies are skipped: the official app starts its own.
+Clones cost no disk until either side changes a file. Sockets and locks are skipped. Orchimera's
+terminal daemon keeps running after it quits: its endpoint is linked into the new profile so the
+official app attaches it as a previous-protocol daemon and every running session stays visible.
 Usage: clone-userdata.py <from> <to>
 """
 import os
+import re
+import shutil
 import stat
 import subprocess
 import sys
@@ -33,8 +36,32 @@ def main():
             failures.extend(real)
     if failures:
         sys.exit('clone failed:\n' + '\n'.join(failures[:20]))
+    link_running_daemons(os.path.join(source, 'daemon'), os.path.join(target, 'daemon'))
     apply_orchimera_defaults(os.path.join(target, 'orca-data.json'))
     print(f'cloned {source} -> {target}')
+
+
+DAEMON_SOCKET = re.compile(r'^daemon-v(\d+)\.sock$')
+
+
+def link_running_daemons(source_dir, target_dir):
+    """Symlinks each daemon socket and copies its token and pid record (the app reads both by path)."""
+    if not os.path.isdir(source_dir):
+        return
+    os.makedirs(target_dir, mode=0o700, exist_ok=True)
+    for name in sorted(os.listdir(source_dir)):
+        match = DAEMON_SOCKET.match(name)
+        if not match or not stat.S_ISSOCK(os.lstat(os.path.join(source_dir, name)).st_mode):
+            continue
+        version = match.group(1)
+        token = os.path.join(source_dir, f'daemon-v{version}.token')
+        if not os.path.isfile(token):
+            continue
+        os.symlink(os.path.join(source_dir, name), os.path.join(target_dir, name))
+        for extra in (f'daemon-v{version}.token', f'daemon-v{version}.pid'):
+            if os.path.isfile(os.path.join(source_dir, extra)):
+                shutil.copy2(os.path.join(source_dir, extra), os.path.join(target_dir, extra))
+        print(f'linked daemon v{version}')
 
 
 # Settings Orchimera's own UI behaved as, applied to the clone only (the source is never written).

@@ -1,12 +1,22 @@
 #!/usr/bin/env bash
 # Switches this Mac from Orchimera to the official Orca + orchimera-* plugins + Bots.
-# Run only after Orchimera has quit. Everything it replaces is kept under $BACKUP; rollback.sh undoes it.
-# Usage: cutover.sh [--dry-run]
+# Everything it replaces is kept under $BACKUP; rollback.sh undoes it.
+# Usage: cutover.sh [--dry-run] [--quit-orchimera]
+#   --quit-orchimera: quit a running Orchimera through its deploy-quit RPC (plain quit as fallback).
+#   Its terminal daemon keeps running and the official app attaches to it (clone-userdata.py).
 set -euo pipefail
 
 DRY=0
-[ "${1:-}" = "--dry-run" ] && DRY=1
-REPO=/Users/furutanidaiki/orchimera-plugins
+QUIT=0
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run) DRY=1 ;;
+    --quit-orchimera) QUIT=1 ;;
+    *) echo "unknown argument: $arg" >&2; exit 2 ;;
+  esac
+done
+# This branch's orchimera/ (cutover, plugins, scripts), wherever it is checked out.
+REPO=$(cd "$(dirname "$0")/.." && pwd)
 BUILDS=/Users/furutanidaiki/orca/builds.noindex
 # The candidate package (official Orca + the host extensions this branch adds), built with
 # `pnpm run build:unpack` and copied here; CANDIDATE_APP points elsewhere for a dry run.
@@ -24,12 +34,14 @@ run() {
   [ "$DRY" = 1 ] || "$@"
 }
 
+orchimera_running() { /bin/ps -axo command= | grep -x "$APP/Contents/MacOS/Orca" > /dev/null; }
+
 # --- 0. Preconditions -------------------------------------------------------------------------
-if /bin/ps -axo command= | grep -qx "$APP/Contents/MacOS/Orca"; then
-  echo "Orchimera is still running. Quit it first (its sessions keep running in its terminal daemon)." >&2
+if orchimera_running && [ "$QUIT" != 1 ]; then
+  echo "Orchimera is still running. Quit it first, or pass --quit-orchimera (its sessions keep running in its terminal daemon)." >&2
   exit 1
 fi
-if /bin/ps -axo command= | grep -q "official-orca-1.4.286/Orca.app/Contents/MacOS/Orca --user-data-dir"; then
+if /bin/ps -axo command= | grep "official-orca-1.4.28[6]/Orca.app/Contents/MacOS/Orca --user-data-dir" > /dev/null; then
   echo "An isolated official Orca test instance is running; stop it first (it shares ~/.orchimera)." >&2
   exit 1
 fi
@@ -48,6 +60,34 @@ run mkdir -p "$BACKUP"
 # --- 1. Pause Orchimera's keepalive (it would reopen the app mid-switch) -----------------------
 run touch "$HOME/.orchimera-keepalive-off"
 run /usr/bin/python3 "$REPO/cutover/update-keepalive.py"
+
+# --- 1b. Quit Orchimera the way deploys do (no running-work prompt); its daemon stays up --------
+if [ "$DRY" != 1 ] && [ -x "$HOME/.agent-gui-guard.sh" ] && ! "$HOME/.agent-gui-guard.sh" --wait; then
+  /usr/bin/python3 "$REPO/cutover/update-keepalive.py" --restore-orchimera
+  rm -f "$HOME/.orchimera-keepalive-off" "$BUILDS/cutover-current"
+  echo "The owner is using the Mac; nothing switched." >&2
+  exit 1
+fi
+if orchimera_running; then
+  if [ "$DRY" = 1 ]; then
+    echo "+ quit Orchimera (app.quitForDeploy, then AppleScript quit)"
+  else
+    if /usr/bin/python3 -I "$HOME/orca-setup/request-deploy-quit.py"; then
+      for _ in $(seq 1 90); do orchimera_running || break; sleep 1; done
+    fi
+    if orchimera_running; then
+      /usr/bin/osascript -e 'tell application id "jp.walkers.claudex-orca" to quit' || true
+      for _ in $(seq 1 60); do orchimera_running || break; sleep 1; done
+    fi
+    sleep 3
+    if orchimera_running; then
+      echo "Orchimera did not quit; nothing switched." >&2
+      /usr/bin/python3 "$REPO/cutover/update-keepalive.py" --restore-orchimera
+      rm -f "$HOME/.orchimera-keepalive-off" "$BUILDS/cutover-current"
+      exit 1
+    fi
+  fi
+fi
 
 # --- 2. Back up every file the official app or this script rewrites ---------------------------
 for file in "$HOME/.claude.json" "$HOME/.claude/settings.json" "$HOME/.codex/config.toml" "$HOME/.codex/hooks.json" \
@@ -91,7 +131,8 @@ fi
 
 # --- 8. Plugins ------------------------------------------------------------------------------
 CLI="$APP/Contents/Resources/bin/orca"
-for plugin in orchimera-browser orchimera-taskgod orchimera-agent-care orchimera-sources orchimera-dot-planning orchimera-workflow; do
+for plugin in orchimera-browser orchimera-taskgod orchimera-agent-care orchimera-sources orchimera-dot-planning orchimera-workflow \
+  orchimera-hub orchimera-claudex-archive; do
   if [ "$DRY" = 1 ]; then
     echo "+ $CLI plugin dev load $REPO/plugins/$plugin --approve <fingerprint>"
     continue
@@ -114,7 +155,8 @@ else
   mkdir -p "$MEM"
   ssh -o BatchMode=yes -o ConnectTimeout=10 home-win \
     'wsl.exe --exec bash -lc "cd ~/.config/orca/dot-home && tar czf - USER.md NOTICES.md TOOLS.md memory people projects"' \
-    2>/dev/null | tar xzf - -C "$MEM" || cp -R "$BUILDS/migration/dot-memory/." "$MEM/"
+    2>/dev/null | tar xzf - -C "$MEM" || cp -R "$BUILDS/migration/dot-memory/." "$MEM/" ||
+    echo "! dot memory not fetched from home-win; dot keeps the memory cloned with the profile" >&2
   node "$REPO/scripts/migrate-dot-to-bot.mjs" "$NEW_UD" "$MEM" "$CDP_PORT"
   node "$REPO/scripts/migrate-employees-to-bots.mjs" "$NEW_UD" "$CDP_PORT" \
     /Users/furutanidaiki/claudex/agents/ai-employee-codex-app /Users/furutanidaiki/claudex/agents/ai-employee-orchimera-app

@@ -31,7 +31,19 @@ run() {
 }
 
 [ -d "$BACKUP/Orchimera.app" ] || { echo "no Orchimera.app in $BACKUP" >&2; exit 1; }
-if /bin/ps -axo command= | grep -q "^$APP/Contents/MacOS/Orca"; then
+# Keep the keepalive from reopening either app while the bundles move.
+[ "$DRY" = 1 ] || touch "$HOME/.orchimera-keepalive-off"
+official_running() { /bin/ps -axo command= | grep "^$APP/Contents/MacOS/Orca\( --remote-debugging\|$\)" > /dev/null; }
+if official_running; then
+  if [ "$DRY" = 1 ]; then
+    echo "+ quit the official app (AppleScript quit)"
+  else
+    /usr/bin/osascript -e 'tell application id "com.stablyai.orca" to quit' || true
+    for _ in $(seq 1 60); do official_running || break; sleep 1; done
+    sleep 3
+  fi
+fi
+if [ "$DRY" != 1 ] && official_running; then
   echo "The official app is still running at $APP. Quit it first." >&2
   exit 1
 fi
