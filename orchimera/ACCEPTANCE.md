@@ -122,3 +122,12 @@
 ## 候補パッケージの主要導線（2026-12-07）
 
 `pnpm run build:unpack` で候補（1.4.287、f9b31700cb8 時点のコード）を一時 .app にし、隔離HOME・隔離userData・`ORCA_BACKGROUND_LAUNCH=1` で起動（全ウィンドウ非表示・非フォーカスを確認）。7プラグインを読み込み稼働。純正Botsのdot Home Chatで送信→返答、Items（進行中・予定）とオートメーション一覧の表示、入力欄のソロ/チーム切替、設定「ワークスペースのクリーンアップ」→「ワークスペースを確認」→「別ウィンドウで開く」で別窓に一覧（窓も非表示のまま）。確認後に一時 .app（本体・ネイティブ補助2つ）と試験用Chromeを削除。
+
+### 12/9 別アプリでの切替リハーサル（`orchimera/cutover/rehearse.sh`）
+
+別名・別bundle ID（`jp.walkers.orchimera-cutover-test`）・別HOME・別userData（本番プロファイルのAPFS複製、ペア情報・中継身元を除去、自動化停止、Claude/Codexはstub、mock keychain）で、この候補を `builds.noindex/cutover-test` に置いて実施し、終了後に削除した。
+- 稼働中エージェント: 本番と同じコードのv36 daemonを試験ソケットで起動し、本番と同じセッションID 2件に常駐プロセスを置いた。候補は旧daemonを previous として採用し、元のpidのまま再接続。候補が落ちて再起動した後も同じpidへ再接続した。本番daemonには接続していない（v36は後から接続した側がセッションを奪うため）。
+- タブ: 端末・チャット形式（agent-session）・ブラウザのタブが残り、端末Claudeのチャット表示タブも会話つきで表示された。
+- 8プラグイン読込、dot・AI社員2体のBot化、dot自動化2件の登録が通った。
+- 12/8 本番切替の失敗原因の一部を修正済み: プロセス判定（pipefail）、dot-SOUL.md 欠落、setup-dot-bot の重複ツール、独自表示設定がSQLiteプロファイルに効かない。
+- 未移植の独自入口（本番切替の前に必要）: TaskGod台帳の全体一覧とSourceBar、カードの台帳・AI社員バッジ、ステータスバー「Requests N」、お願いの常設入口と種類、設定「Chrome接続（タブを貸す・プロファイル名）」、設定「TaskGodソース」、⌥Space・dot音声の実機、別窓チャットの全会話窓、AI社員の入口。

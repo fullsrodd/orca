@@ -38,6 +38,9 @@ def main():
         sys.exit('clone failed:\n' + '\n'.join(failures[:20]))
     link_running_daemons(os.path.join(source, 'daemon'), os.path.join(target, 'daemon'))
     apply_orchimera_defaults(os.path.join(target, 'orca-data.json'))
+    import glob
+    for db in glob.glob(os.path.join(target, 'profiles', '*', 'profile-state.db')):
+        apply_orchimera_defaults_sqlite(db)
     print(f'cloned {source} -> {target}')
 
 
@@ -72,12 +75,40 @@ ORCHIMERA_SETTINGS = {
 }
 
 
+def apply_orchimera_defaults_sqlite(db):
+    """The same defaults on a SQLite profile (the live store since 1.4.214), keeping content hashes valid."""
+    import hashlib
+    import json
+    import sqlite3
+    con = sqlite3.connect(db)
+    docs = dict(con.execute("select domain, payload from profile_state_documents where domain in ('settings', 'ui')"))
+    data = {domain: json.loads(payload) for domain, payload in docs.items()}
+    data.setdefault('settings', {})
+    data.setdefault('ui', {})
+    apply_orchimera_defaults_to(data)
+    for domain in ('settings', 'ui'):
+        payload = json.dumps(data[domain], ensure_ascii=False, separators=(',', ':'))
+        if docs.get(domain) is not None and payload != docs[domain]:
+            con.execute('update profile_state_documents set payload=?, content_hash=? where domain=?',
+                        (payload, hashlib.sha256(payload.encode()).hexdigest(), domain))
+    con.commit()
+    con.close()
+
+
 def apply_orchimera_defaults(data_path):
     import json
     if not os.path.exists(data_path):
         return
     with open(data_path, encoding='utf-8') as f:
         data = json.load(f)
+    apply_orchimera_defaults_to(data)
+    tmp = data_path + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(data, f)
+    os.replace(tmp, data_path)
+
+
+def apply_orchimera_defaults_to(data):
     settings = data.setdefault('settings', {})
     for key, value in ORCHIMERA_SETTINGS.items():
         settings.setdefault(key, value)
@@ -96,10 +127,6 @@ def apply_orchimera_defaults(data_path):
             {'id': 'todo', 'label': 'Todo', 'color': 'neutral', 'icon': 'circle'},
             {'id': 'completed', 'label': 'Done', 'color': 'conductor-done', 'icon': 'conductor-done'},
         ]
-    tmp = data_path + '.tmp'
-    with open(tmp, 'w', encoding='utf-8') as f:
-        json.dump(data, f)
-    os.replace(tmp, data_path)
 
 
 if __name__ == '__main__':
