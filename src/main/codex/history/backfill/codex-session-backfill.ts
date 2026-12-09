@@ -73,7 +73,7 @@ export async function runCodexSessionBackfillAndHealPass(
     isUnsupportedHealRetryDue(loadedHealState.state, now) ||
     isOverflowHealRetryDue(loadedHealState.state, now)
   const forceFullScan = options.fullScanRequired === true || recoveryScanNeeded
-  if (forceFullScan) {
+  if (forceFullScan && !options.onMarkerCommitReady) {
     // Pass newFullScanRequest=true on recovery so any in-progress cursor replays earlier chunks.
     markCodexSessionBackfillMarkerNeedsFullScan(paths.markerPath, recoveryScanNeeded)
   }
@@ -145,21 +145,28 @@ export async function runCodexSessionBackfillAndHealPass(
     summary.failedDirectories === 0 &&
     healSettled
   ) {
-    const certification = options.requestMarkerCertification
-      ? await options.requestMarkerCertification()
-      : { allowed: options.canWriteCompletionMarker?.() !== false, generationCurrent: undefined }
-    if (certification.allowed && options.shouldStop?.() !== true) {
+    const commit = {
+      coverage,
+      coveredScanDates: baseline?.pendingScanDates ?? [],
+      progress,
+      resumed: !!scanPlan.scanCursor,
+      scanFrom: scanPlan.scanFrom,
+      retainPendingScanDates: options.retainPendingScanDates === true,
+      hasLegacyAudit
+    } as const
+    if (options.onMarkerCommitReady) {
+      options.onMarkerCommitReady(commit)
+    } else if (options.canWriteCompletionMarker?.() !== false) {
       writeBackfillMarker(paths.markerPath, paths.systemSessionsRoot, summary, markerGeneration, {
-        coverage,
-        coveredScanDates: baseline?.pendingScanDates ?? [],
-        progress,
-        resumed: !!scanPlan.scanCursor,
-        scanFrom: scanPlan.scanFrom,
-        retainPendingScanDates: options.retainPendingScanDates === true,
-        generationCurrent: certification.generationCurrent
+        coverage: commit.coverage,
+        coveredScanDates: commit.coveredScanDates,
+        progress: commit.progress,
+        resumed: commit.resumed,
+        scanFrom: commit.scanFrom,
+        retainPendingScanDates: commit.retainPendingScanDates
       })
       if (hasLegacyAudit && coverage === 'full' && !progress.truncated) {
-        await removeLegacyFilesKeepTriggerLast(stateDir)
+        await removeLegacyCodexBackfillFiles(stateDir)
       }
     }
   }
@@ -168,7 +175,7 @@ export async function runCodexSessionBackfillAndHealPass(
 }
 
 /** Delete audit.jsonl last so any partial cleanup failure retries on the next pass. */
-async function removeLegacyFilesKeepTriggerLast(stateDir: string): Promise<void> {
+export async function removeLegacyCodexBackfillFiles(stateDir: string): Promise<void> {
   const results = await Promise.all(
     SECONDARY_LEGACY_FILES.map((name) =>
       rm(join(stateDir, name), { force: true }).then(

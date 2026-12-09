@@ -12,17 +12,17 @@ const MAX_KNOWN_INTERNAL_THREADS = 50_000
 // Rollout session_meta.source is immutable; cache proven internal threads to avoid re-reading headers.
 const knownInternalThreadIds = new Set<string>()
 
-function rememberInternalThreadId(threadId: string): void {
-  if (knownInternalThreadIds.has(threadId)) {
+function rememberInternalThreadId(cache: Set<string>, threadId: string): void {
+  if (cache.has(threadId)) {
     return
   }
-  if (knownInternalThreadIds.size >= MAX_KNOWN_INTERNAL_THREADS) {
-    const oldest = knownInternalThreadIds.values().next().value
+  if (cache.size >= MAX_KNOWN_INTERNAL_THREADS) {
+    const oldest = cache.values().next().value
     if (oldest !== undefined) {
-      knownInternalThreadIds.delete(oldest)
+      cache.delete(oldest)
     }
   }
-  knownInternalThreadIds.add(threadId)
+  cache.add(threadId)
 }
 
 export type PendingCodexHealCandidate = {
@@ -32,6 +32,9 @@ export type PendingCodexHealCandidate = {
 
 export type FilterPendingCodexHealOptions = {
   shouldStop?: () => boolean
+  onProgress?: () => void
+  knownInternalThreadIds?: Set<string>
+  onInternalThreadDetected?: (threadId: string) => void
   readIndexedThreads?: (
     codexHomePath: string,
     threadIds: readonly string[]
@@ -100,6 +103,7 @@ export async function filterPendingCodexHealThreads<T extends PendingCodexHealCa
       ? async (filePath) =>
           (await options.isInternalSourceRollout!(filePath)) ? 'internal' : 'missing'
       : checkCodexInternalSourceRollout
+  const internalCache = options.knownInternalThreadIds ?? knownInternalThreadIds
   const internalFlags = Array.from({ length: unindexed.length }, () => false)
   let nextIndex = 0
   const workerCount = Math.min(INTERNAL_SOURCE_CHECK_CONCURRENCY, unindexed.length)
@@ -107,8 +111,9 @@ export async function filterPendingCodexHealThreads<T extends PendingCodexHealCa
     while (nextIndex < unindexed.length && !shouldStop()) {
       const index = nextIndex
       nextIndex += 1
+      options.onProgress?.()
       const candidate = unindexed[index]
-      if (!options.isInternalSourceRollout && knownInternalThreadIds.has(candidate.threadId)) {
+      if (!options.isInternalSourceRollout && internalCache.has(candidate.threadId)) {
         internalFlags[index] = true
         continue
       }
@@ -124,7 +129,8 @@ export async function filterPendingCodexHealThreads<T extends PendingCodexHealCa
         if (status === 'internal') {
           internalFlags[index] = true
           if (!options.isInternalSourceRollout) {
-            rememberInternalThreadId(candidate.threadId)
+            rememberInternalThreadId(internalCache, candidate.threadId)
+            options.onInternalThreadDetected?.(candidate.threadId)
           }
           break
         }
