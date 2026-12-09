@@ -1,0 +1,16 @@
+{
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "orchimera-claudex-archive",
+  "name": "旧Claudexの保存データ",
+  "version": "0.1.0",
+  "description": "旧Claudex（relay-desktop）に保存した案件・AI社員・会話を、読むだけで表示します。",
+  "author": { "name": "Walkers" },
+  "engines": { "orca": ">=1.4.276" },
+  "pluginApi": 1,
+  "main": "worker/main.mjs",
+  "capabilities": [],
+  "contributes": {
+    "panels": [{ "id": "archive", "title": "旧Claudex", "icon": "book", "entry": "panel/archive.html" }]
+  }
+}

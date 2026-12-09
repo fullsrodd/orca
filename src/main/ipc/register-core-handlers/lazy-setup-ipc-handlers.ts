@@ -49,7 +49,10 @@ export const SHELL_IPC_CHANNELS = [
   'shell:pickAudio'
 ] as const
 
-export const CHAT_POPOUT_IPC_CHANNELS = ['chatPopout:open'] as const
+export const CHAT_POPOUT_IPC_CHANNELS = ['chatPopout:open', 'chatPopout:restore'] as const
+
+export const ORCHIMERA_PLUGIN_REQUEST_IPC_CHANNELS = ['orchimera:pluginRequest'] as const
+export const DOT_CALL_IPC_CHANNELS = ['dotCall:start', 'dotCall:end'] as const
 export const CHAT_MOVE_IPC_CHANNELS = ['chatMove:prepareClaudeTranscript'] as const
 
 export const DASHBOARD_POPOUT_IPC_CHANNELS = [
@@ -102,5 +105,14 @@ export function registerLazySetupIpcHandlers(
   registerLazyIpcHandleGroup(CHAT_MOVE_IPC_CHANNELS, async (ipc) => {
     const { registerChatMoveHandlers } = await import('../chat-move/chat-move')
     registerChatMoveHandlers(store, ipc)
+  })
+  registerLazyIpcHandleGroup(ORCHIMERA_PLUGIN_REQUEST_IPC_CHANNELS, async (ipc) => {
+    const { registerOrchimeraPluginRequestHandlers } =
+      await import('../orchimera/orchimera-plugin-request')
+    registerOrchimeraPluginRequestHandlers(ipc)
+  })
+  registerLazyIpcHandleGroup(DOT_CALL_IPC_CHANNELS, async (ipc) => {
+    const { registerDotVoiceCallHandlers } = await import('../orchimera/dot-voice-call')
+    registerDotVoiceCallHandlers(ipc)
   })
 }

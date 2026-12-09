@@ -1,0 +1,89 @@
+{
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "orchimera-browser",
+  "name": "Orchimera ブラウザ道具",
+  "version": "0.1.0",
+  "description": "エージェントに orca-browser の道具（開く・読む・操作する・本人へ渡す）を渡します。",
+  "author": {
+    "name": "Walkers"
+  },
+  "engines": {
+    "orca": ">=1.4.276"
+  },
+  "pluginApi": 1,
+  "main": "worker/main.mjs",
+  "contributes": {
+    "commands": [
+      {
+        "id": "browser.builtIn.pause",
+        "title": "ブラウザ: 内蔵ブラウザのAI操作を止める"
+      },
+      {
+        "id": "browser.builtIn.resume",
+        "title": "ブラウザ: 内蔵ブラウザのAI操作を再開する（AIに戻す）"
+      },
+      {
+        "id": "computer.relay.on",
+        "title": "Mac アプリ中継: スマホからの操作を許可"
+      },
+      {
+        "id": "computer.relay.off",
+        "title": "Mac アプリ中継: スマホからの操作を止める"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "browser-status",
+        "text": "ブラウザ",
+        "icon": "globe"
+      }
+    ],
+    "mcpServers": [
+      {
+        "name": "orca-browser",
+        "command": "/Applications/Orchimera.app/Contents/MacOS/Orca",
+        "args": [
+          "/Users/furutanidaiki/orca/workspaces/orca/純正Bots統合/orchimera/plugins/orchimera-browser/mcp/server.mjs"
+        ],
+        "env": {
+          "ELECTRON_RUN_AS_NODE": "1",
+          "ORCHIMERA_ORCA_CLI": "/Applications/Orchimera.app/Contents/Resources/bin/orca"
+        }
+      }
+    ],
+    "panels": [
+      {
+        "id": "requests",
+        "title": "お願い",
+        "icon": "bell",
+        "entry": "panel/requests.html"
+      },
+      {
+        "id": "chrome-view",
+        "title": "Chrome",
+        "icon": "globe",
+        "entry": "panel/chrome-view.html"
+      }
+    ],
+    "hooks": [
+      {
+        "event": "agent.tool.before"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "notifications:show"
+    },
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "workspace:write"
+    },
+    {
+      "kind": "storage:own"
+    }
+  ]
+}

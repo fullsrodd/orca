@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import { Suspense, useEffect } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { AgentHibernationGate } from '../lib/agent-session/hibernation/AgentHibernationGate'
 import { AiVaultTabTitleSyncGate } from '../lib/agent-session/history/title-sync/AiVaultTabTitleSyncGate'
@@ -33,7 +33,9 @@ export function AppBackgroundServices(): React.JSX.Element {
   const { hasPairedDevice } = usePairedMobileDevices({ enabled: canPublishAgentList })
   // A Slack-linked bot's colored or dressed mascot is drawn here, from the bots list once anything loads it.
   useBotSlackIcons()
-
+  useEffect(() => {
+    void window.api.chatPopout.restore().catch(() => undefined)
+  }, [])
   return (
     <>
       <NativeChatVisualGuestThemePublisher />

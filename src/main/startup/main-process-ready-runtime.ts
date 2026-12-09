@@ -203,4 +203,6 @@ export async function initializeReadyRuntimeServices(): Promise<void> {
     native: desktopCoreNative(store),
     registerCleanup: (cleanup) => app.once('will-quit', cleanup)
   })
+  const { registerDotQuickAskShortcut } = await import('../window/dot-quick-ask-window')
+  registerDotQuickAskShortcut()
 }

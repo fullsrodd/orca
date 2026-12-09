@@ -17,14 +17,14 @@ for arg in "$@"; do
 done
 # This branch's orchimera/ (cutover, plugins, scripts), wherever it is checked out.
 REPO=$(cd "$(dirname "$0")/.." && pwd)
-BUILDS=/Users/furutanidaiki/orca/builds.noindex
+BUILDS=${ORCHIMERA_CUTOVER_BUILDS:-/Users/furutanidaiki/orca/builds.noindex}
 # The candidate package (official Orca + the host extensions this branch adds), built with
 # `pnpm run build:unpack` and copied here; CANDIDATE_APP points elsewhere for a dry run.
 OFFICIAL_SRC=${CANDIDATE_APP:-$BUILDS/orchimera-candidate/Orca.app}
-APP=/Applications/Orchimera.app
-OLD_UD="$HOME/Library/Application Support/Claudex Orca"
-NEW_UD="$HOME/Library/Application Support/orca"
-CHROME_HOSTS="$HOME/Library/Application Support/Google/Chrome/NativeMessagingHosts"
+APP=${ORCHIMERA_CUTOVER_APP:-/Applications/Orchimera.app}
+OLD_UD=${ORCHIMERA_CUTOVER_OLD_UD:-$HOME/Library/Application Support/Claudex Orca}
+NEW_UD=${ORCHIMERA_CUTOVER_NEW_UD:-$HOME/Library/Application Support/orca}
+CHROME_HOSTS=${ORCHIMERA_CUTOVER_CHROME_HOSTS:-$HOME/Library/Application Support/Google/Chrome/NativeMessagingHosts}
 STAMP=$(date +%Y%m%d-%H%M%S)
 BACKUP=$BUILDS/cutover-backup-$STAMP
 CDP_PORT=9341
@@ -32,6 +32,10 @@ CDP_PORT=9341
 run() {
   echo "+ $*"
   [ "$DRY" = 1 ] || "$@"
+}
+
+mark() {
+  [ "$DRY" = 1 ] || { printf '%s\n' "$1" > "$BACKUP/cutover-state.tmp"; mv "$BACKUP/cutover-state.tmp" "$BACKUP/cutover-state"; }
 }
 
 orchimera_running() { /bin/ps -axo command= | grep -x "$APP/Contents/MacOS/Orca" > /dev/null; }
@@ -56,6 +60,7 @@ fi
 echo "backup: $BACKUP"
 run mkdir -p "$BACKUP"
 [ "$DRY" = 1 ] || echo "$BACKUP" > "$BUILDS/cutover-current"
+mark prepared
 
 # --- 1. Pause Orchimera's keepalive (it would reopen the app mid-switch) -----------------------
 run touch "$HOME/.orchimera-keepalive-off"
@@ -96,17 +101,29 @@ for file in "$HOME/.claude.json" "$HOME/.claude/settings.json" "$HOME/.codex/con
 done
 [ -d "$HOME/.orca/agent-hooks" ] && run cp -Rp "$HOME/.orca/agent-hooks" "$BACKUP/orca-agent-hooks"
 
-# --- 3. The app: keep Orchimera aside, put the official one at the same path ------------------
-run mv "$APP" "$BACKUP/Orchimera.app"
-run /usr/bin/ditto "$OFFICIAL_SRC" "$APP"
+# --- 3. The app: stage a complete bundle, then exchange it atomically -------------------------
+# Chrome can invoke the registered native host at any instant. Copying directly into $APP exposed
+# a half-written bundle and caused a dyld crash before Electron Framework had arrived.
+STAGED_APP="$BACKUP/candidate-Orca.app"
+run /bin/cp -c -R -p "$OFFICIAL_SRC" "$STAGED_APP"
+if [ "$DRY" != 1 ]; then
+  /usr/bin/codesign --verify --deep --strict "$STAGED_APP"
+fi
+run /usr/bin/python3 "$REPO/cutover/atomic-app-swap.py" "$APP" "$STAGED_APP"
+run mv "$STAGED_APP" "$BACKUP/legacy-Orchimera.app"
+mark app-swapped
 
 # --- 4. Data: the official app's profile starts as an APFS clone of Orchimera's ---------------
 [ -e "$NEW_UD" ] && run mv "$NEW_UD" "$BACKUP/orca-userdata-before"
 run /usr/bin/python3 "$REPO/cutover/clone-userdata.py" "$OLD_UD" "$NEW_UD"
+run /usr/bin/python3 "$REPO/cutover/quarantine-cross-signature-secrets.py" \
+  "$NEW_UD" "$BACKUP/cross-signature-secrets"
+mark userdata-cloned
 
 # --- 5. Agent configs: browser, ledger and source analysis now come from the plugins ----------
 run env ELECTRON_RUN_AS_NODE=1 "$APP/Contents/MacOS/Orca" "$REPO/scripts/render-manifests.mjs" "$APP"
 run /usr/bin/python3 "$REPO/cutover/rewrite-agent-configs.py" --app "$APP" --plugins "$REPO/plugins"
+mark configs-rewritten
 
 # --- 6. TaskGod runs move to the plugin --------------------------------------------------------
 run mkdir -p "$HOME/.orchimera"
@@ -128,6 +145,7 @@ else
   done
   [ "$ready" = 1 ] || { echo "Official Orca did not become ready; use rollback.sh $BACKUP" >&2; exit 1; }
 fi
+mark app-started
 
 # --- 8. Plugins ------------------------------------------------------------------------------
 CLI="$APP/Contents/Resources/bin/orca"
@@ -146,6 +164,7 @@ for plugin in orchimera-browser orchimera-taskgod orchimera-agent-care orchimera
     exit 1
   fi
 done
+mark plugins-loaded
 
 # --- 9. Bots: dot (fresh memory from the home server) and the AI employees ---------------------
 MEM=$BACKUP/dot-memory
@@ -163,6 +182,7 @@ else
   env -u ORCA_CLI_COMMAND ORCA_USER_DATA_PATH="$NEW_UD" node "$REPO/scripts/setup-dot-bot.mjs" \
     --apply --orca "$CLI" --app "$APP"
 fi
+mark bots-migrated
 
 # --- 10. Chrome: the extension's native host now reaches the plugin ----------------------------
 if [ -x "$REPO/plugins/orchimera-browser/chrome/install-native-host.sh" ]; then
@@ -170,6 +190,8 @@ if [ -x "$REPO/plugins/orchimera-browser/chrome/install-native-host.sh" ]; then
 else
   echo "! Chrome relay host not switched (plugin has no install-native-host.sh yet)"
 fi
+mark chrome-switched
 
 run rm -f "$HOME/.orchimera-keepalive-off"
+mark complete
 echo "cut over. Backup and rollback: $REPO/cutover/rollback.sh $BACKUP"

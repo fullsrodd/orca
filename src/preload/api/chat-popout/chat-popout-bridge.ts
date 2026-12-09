@@ -2,6 +2,7 @@ import { ipcRenderer } from 'electron'
 import type { ChatPopoutTarget } from '../../../shared/chat-popout/chat-popout-target'
 
 export const chatPopoutApi = {
+  restore: (): Promise<number> => ipcRenderer.invoke('chatPopout:restore'),
   open: (target: ChatPopoutTarget): Promise<boolean> =>
     ipcRenderer.invoke('chatPopout:open', target),
   /** Copies a Claude or Codex chat's transcript, recording another workspace, before a move. */

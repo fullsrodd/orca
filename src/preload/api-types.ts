@@ -27,6 +27,8 @@ import type { OrcaUninstallApi } from './api/orca-uninstall/orca-uninstall-api'
 import type { CrashReportsApi, FeedbackApi } from './api/diagnostics/crash-report-api'
 import type { DashboardApi, TerminalPreviewApi } from './api/window-ui/dashboard-api'
 import type { ChatPopoutApi } from './api/chat-popout/chat-popout-bridge'
+import type { OrchimeraApi } from './api/orchimera/orchimera-bridge'
+import type { DotCallApi } from './api/orchimera/dot-call-bridge'
 import type { DocPreviewApi } from './api/document-preview/doc-preview-api'
 import type { EmulatorApi } from './api/emulator/emulator-api'
 import type { EphemeralVmApi } from './api/cloud-workspaces/ephemeral-vm-api'
@@ -146,6 +148,8 @@ export type PreloadApi = {
   onboarding: OnboardingApi
   dashboard: DashboardApi
   chatPopout: ChatPopoutApi
+  orchimera: OrchimeraApi
+  dotCall: DotCallApi
   terminalPreview: TerminalPreviewApi
   macosTccPrompts: MacosTccPromptsApi
   developerPermissions: DeveloperPermissionsApi

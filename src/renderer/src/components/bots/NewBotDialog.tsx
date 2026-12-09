@@ -21,7 +21,7 @@ import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { createBot, useHostBots } from '@/lib/bot-catalog'
 import { handleScreenFormSubmitKey } from '@/lib/keyboard/screen-submit-shortcut'
-import { BOT_NAME_MAX_LENGTH, type Bot, type BotAgent } from '../../../../shared/bot-types'
+import { BOT_NAME_MAX_LENGTH, type Bot } from '../../../../shared/bot-types'
 import { botCreateErrorMessage } from './bot-presentation'
 import { BotRunsOnPicker } from './BotRunsOnPicker'
 import { NewBotDialogFooter } from './NewBotDialogFooter'
@@ -32,20 +32,16 @@ import { useNewBotHostLooks, useNewBotPicture } from './use-new-bot-picture'
 import { followedByPicture, useNewBotDialogPicture } from './use-new-bot-generate-face'
 import { useNewBotAgentMenu } from './use-bot-agent-choices'
 import { useBotCreateHost } from './bot-create-hosts'
-import {
-  LOCAL_EXECUTION_HOST_ID,
-  type ExecutionHostId
-} from '../../../../shared/execution-host/execution-host'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { useBotAgentSetup } from './use-bot-agent-setup'
 import { botAgentChoices } from '../../../../shared/bots/bot-agent-choices'
-import { proposalCreateParams, type BotProposal } from '../../../../shared/bots/bot-proposal'
+import { proposalCreateParams } from '../../../../shared/bots/bot-proposal'
 import { BOTS_TEMPLATES_RUNTIME_CAPABILITY } from '../../../../shared/bot-runtime-capabilities'
 import { useBotHostHas } from '@/lib/bot-host-status'
 import { DEFAULT_BOT_AVATAR_COLOR } from '../../../../shared/bots/bot-avatar-color'
 import { botTemplate, type BotTemplateSkill } from '../../../../shared/bots/bot-templates'
 import { botTemplateWord } from '../../../../shared/bots/bot-template-text'
 import { NewBotTemplateParts } from './NewBotTemplateParts'
-import type { BotCreateParams } from '../../../../shared/rpc-contract/bots-params'
 import { NewBotProposalFields, NewBotTakesOver } from './NewBotProposalFields'
 import { NewBotPurposeField } from './NewBotPurposeField'
 import { BARE_HEADING_CLASS, FIELD_ERROR, keyboardNavMarkerHandlers } from './new-bot-bare-fields'
@@ -66,10 +62,10 @@ import {
   freeBotName,
   sharedLook,
   sharedMascot,
-  sharedPicturePng,
-  type NewBotShareSource
+  sharedPicturePng
 } from './sharing/new-bot-from-share'
 import { useShareOrigin } from './sharing/NewBotFromShareParts'
+import type { NewBotDialogProps } from './new-bot-dialog-props'
 
 export function NewBotDialog({
   open,
@@ -87,45 +83,9 @@ export function NewBotDialog({
   onImport,
   hosts,
   offerHostId,
-  fromShare
-}: {
-  open: boolean
-  /** Closed with `made` once that bot is created, else dismissed. */
-  onOpenChange: (open: boolean, made?: Bot) => void
-  onCreated?: (bot: Bot) => void
-  /** A suggested name; mount the dialog when it opens so the suggestion is fresh. */
-  initialName?: string
-  /** A suggested purpose, seeded into SOUL.md like a typed one. */
-  initialPurpose?: string
-  /** The agent picked at first, when this computer has it. */
-  initialAgent?: BotAgent
-  /** The bot whose card asked for `initialAgent`: a hint under Agent says so, and says when this
-   *  computer can't run it, until the owner picks one. */
-  agentAskedBy?: string
-  /** Made in Hand to bot: `onCreated` sends its first turn, once the workspace moved, even when its
-   *  page could not open. */
-  takingOver?: true
-  /** A proposed bot (a template, a suggestion, a bot's card): prefills the dialog, and its purpose seeds
-   *  the new bot's SOUL.md. Mount the dialog when it opens. */
-  proposal?: BotProposal
-  /** The bot-create card the proposal came from: the new bot is recorded against it. */
-  fromOffer?: BotCreateParams['fromOffer']
-  /** Where the proposal came from ("From Support triage, for your work"), in place of the description. */
-  origin?: string
-  /** Opened programmatically, it has no trigger to give focus back to on Cancel; this takes its place. */
-  returnFocusTo?: React.RefObject<HTMLElement | null>
-  /** Offers bringing a bot over from another app instead, when this is the owner's first bot. */
-  onImport?: () => void
-  /** The computers it may go on; every one by default. */
-  hosts?: readonly ExecutionHostId[]
-  /** The computer of the bot that proposed it (`fromOffer`): picked first. Made on another computer,
-   *  it is a plain new bot, since that bot and the workspaces it named aren't there. */
-  offerHostId?: ExecutionHostId
-  /** Made from a reviewed link, said in place of the description: its picture first, Ask picked first,
-   *  and Back returns to the review.
-   *  Create writes the reviewed bot, so there is no purpose to type. */
-  fromShare?: NewBotShareSource
-}): React.JSX.Element {
+  fromShare,
+  orchimeraEmployee
+}: NewBotDialogProps): React.JSX.Element {
   const t = useTranslate()
   const nameErrorId = useId()
   const nameRef = useRef<HTMLInputElement>(null)
@@ -241,6 +201,7 @@ export function NewBotDialog({
             avatar: picture.avatar,
             avatarColor: picture.avatarColor,
             avatarOutfit: picture.avatarOutfit,
+            ...(orchimeraEmployee ? { orchimeraEmployee } : {}),
             ...(takingOver ? { takingOver } : {})
           }).then(picture.saveUpload)
         )

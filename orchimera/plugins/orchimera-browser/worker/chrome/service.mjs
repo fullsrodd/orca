@@ -52,7 +52,7 @@ export class ChromeRelayService {
       connected: this.isConnected(),
       profiles: [...this.profiles].map(([profileKey, p]) => ({
         profileKey,
-        name: p.reportedName,
+        name: p.displayName ?? p.reportedName,
         extensionVersion: p.connection.hello?.extensionVersion ?? '',
         capabilities: p.connection.capabilities
       }))
@@ -80,6 +80,19 @@ export class ChromeRelayService {
 
   connectionOf(profileKey) {
     return this.profiles.get(profileKey)?.connection ?? null
+  }
+
+  setProfileName(profileKey, name) {
+    const profile = this.profiles.get(profileKey)
+    if (!profile) return false
+    const displayName = name || undefined
+    if (profile.displayName === displayName) return true
+    profile.displayName = displayName
+    for (const page of this.pages.values()) {
+      if (page.profileKey === profileKey) page.profileName = profile.displayName ?? profile.reportedName
+    }
+    this.emit('pagesChanged')
+    return true
   }
 
   /** Opens a tab in the Chrome window the person used last, inside the workspace's group. */
@@ -195,7 +208,10 @@ export class ChromeRelayService {
     const page = {
       browserPageId: pageId,
       profileKey,
-      profileName: this.profiles.get(profileKey)?.reportedName ?? 'Chrome',
+      profileName:
+        this.profiles.get(profileKey)?.displayName ??
+        this.profiles.get(profileKey)?.reportedName ??
+        'Chrome',
       tab: tab.tab,
       url: tab.url,
       title: tab.title,
@@ -220,7 +236,12 @@ export class ChromeRelayService {
   handleHello(connection, hello) {
     // A second connection for one profile replaces the first (an extension reload).
     const previous = this.profiles.get(hello.profileKey)
-    this.profiles.set(hello.profileKey, { connection, reportedName: hello.profileName, focusedAt: Date.now() })
+    this.profiles.set(hello.profileKey, {
+      connection,
+      reportedName: hello.profileName,
+      displayName: previous?.displayName,
+      focusedAt: Date.now()
+    })
     if (previous && previous.connection !== connection) {
       previous.connection.close()
     }

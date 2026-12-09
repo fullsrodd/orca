@@ -106,6 +106,19 @@ export function createTaskGodClient(orca, options = {}) {
     return config
   }
 
+  async function configure(input) {
+    const api = typeof input?.api === 'string' ? input.api.trim().replace(/\/+$/, '') : ''
+    const web = typeof input?.web === 'string' && input.web.trim() ? input.web.trim().replace(/\/+$/, '') : DEFAULT_WEB
+    const token = typeof input?.token === 'string' ? input.token.trim() : ''
+    if (!/^https?:\/\//.test(api)) throw new TaskGodError(0, 'invalid_api', 'TaskGodの接続先が不正です')
+    const previous = await load().catch(() => null)
+    if (!token && !previous?.token) throw new TaskGodError(0, 'token_required', '個人トークンを入力してください')
+    if (token) await orca.host.call('secrets.set', { key: 'token', value: token })
+    await orca.host.call('storage.set', { key: 'connection', value: { api, web } })
+    config = { api, web, token: token || previous.token }
+    return { api, web }
+  }
+
   async function requestAt(prefix, method, path, opts = {}) {
     const c = await load()
     if (!c) {
@@ -190,6 +203,22 @@ export function createTaskGodClient(orca, options = {}) {
 
   return {
     load,
+    configure,
+    status: async () => {
+      const c = await load()
+      if (!c) return { ok: false, error: 'TaskGod の接続が未設定です', checkedAt: Date.now() }
+      try {
+        await requestAt('/api/ledger', 'GET', '/attention')
+        return { ok: true, api: c.api, web: c.web, checkedAt: Date.now() }
+      } catch (error) {
+        return { ok: false, api: c.api, web: c.web, error: error instanceof Error ? error.message : String(error), checkedAt: Date.now() }
+      }
+    },
+    webUrl: async (path) => {
+      const c = await load()
+      if (!c) throw new TaskGodError(0, 'unconfigured', 'TaskGod の接続が未設定です')
+      return `${c.web}${path}`
+    },
     readTasks,
     reset: () => {
       config = null

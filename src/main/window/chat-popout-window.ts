@@ -1,5 +1,7 @@
 // Orchimera host extension: one structured chat in its own OS window, driven by the same runtime RPC as the main pane.
-import { BrowserWindow, nativeTheme } from 'electron'
+import { app, BrowserWindow, nativeTheme, screen } from 'electron'
+import { readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { desktopPreloadPath, desktopRendererHtmlPath } from './desktop-bundle-paths'
 import {
   isBackgroundLaunch,
@@ -12,12 +14,118 @@ import { isMacAppPasteInput } from './editing/mac-app-paste-input'
 import {
   chatPopoutKey,
   chatPopoutQuery,
+  parseChatPopoutTarget,
   type ChatPopoutTarget
 } from '../../shared/chat-popout/chat-popout-target'
 
 // Why its own partition: Chromium shares zoom by origin, and the popout keeps its own zoom.
 const CHAT_POPOUT_PARTITION = 'orca-chat-popout'
 const windowsByKey = new Map<string, BrowserWindow>()
+const targetsByKey = new Map<string, ChatPopoutTarget>()
+const RESTORE_FILE = 'chat-popouts.json'
+let restoreInitialized = false
+let quitting = false
+
+type SavedChatPopout = { target: ChatPopoutTarget; bounds?: Electron.Rectangle }
+
+function restoreFile(): string {
+  return join(app.getPath('userData'), RESTORE_FILE)
+}
+
+async function saveChatPopouts(): Promise<void> {
+  const entries: SavedChatPopout[] = []
+  for (const [key, target] of targetsByKey) {
+    const window = windowsByKey.get(key)
+    if (!window || window.isDestroyed()) {
+      continue
+    }
+    entries.push({
+      target,
+      ...(!window.isMinimized() && !window.isFullScreen() ? { bounds: window.getBounds() } : {})
+    })
+  }
+  try {
+    await writeFile(restoreFile(), JSON.stringify(entries, null, 2))
+  } catch {}
+}
+
+function validBounds(value: unknown): Electron.Rectangle | undefined {
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    !('x' in value) ||
+    typeof value.x !== 'number' ||
+    !('y' in value) ||
+    typeof value.y !== 'number' ||
+    !('width' in value) ||
+    typeof value.width !== 'number' ||
+    !('height' in value) ||
+    typeof value.height !== 'number'
+  ) {
+    return undefined
+  }
+  const complete: Electron.Rectangle = {
+    x: value.x,
+    y: value.y,
+    width: value.width,
+    height: value.height
+  }
+  const visible = screen.getAllDisplays().some(({ workArea }) => {
+    const width =
+      Math.min(complete.x + complete.width, workArea.x + workArea.width) -
+      Math.max(complete.x, workArea.x)
+    const height =
+      Math.min(complete.y + complete.height, workArea.y + workArea.height) -
+      Math.max(complete.y, workArea.y)
+    return width >= 80 && height >= 40
+  })
+  return visible ? complete : undefined
+}
+
+function parseSavedChatPopout(value: unknown): SavedChatPopout | null {
+  if (!value || typeof value !== 'object' || !('target' in value)) {
+    return null
+  }
+  const target = parseChatPopoutTarget(value.target)
+  if (!target) {
+    return null
+  }
+  const bounds = 'bounds' in value ? validBounds(value.bounds) : undefined
+  return { target, ...(bounds ? { bounds } : {}) }
+}
+
+async function savedChatPopouts(): Promise<SavedChatPopout[]> {
+  try {
+    const parsed: unknown = JSON.parse(await readFile(restoreFile(), 'utf8'))
+    if (!Array.isArray(parsed)) {
+      return []
+    }
+    return parsed.slice(0, 32).flatMap((entry) => {
+      const saved = parseSavedChatPopout(entry)
+      return saved ? [saved] : []
+    })
+  } catch {
+    return []
+  }
+}
+
+export async function restoreChatPopouts(
+  options: { getKeybindings?: () => KeybindingOverrides | undefined } = {}
+): Promise<number> {
+  if (restoreInitialized) {
+    return 0
+  }
+  restoreInitialized = true
+  app.once('before-quit', () => {
+    quitting = true
+    void saveChatPopouts()
+  })
+  const saved = await savedChatPopouts()
+  for (const entry of saved) {
+    openChatPopout(entry.target, options, entry.bounds)
+  }
+  return saved.length
+}
 
 export function listChatPopoutKeys(): string[] {
   return [...windowsByKey.entries()]
@@ -27,7 +135,8 @@ export function listChatPopoutKeys(): string[] {
 
 export function openChatPopout(
   target: ChatPopoutTarget,
-  options: { getKeybindings?: () => KeybindingOverrides | undefined } = {}
+  options: { getKeybindings?: () => KeybindingOverrides | undefined } = {},
+  restoredBounds?: Electron.Rectangle
 ): BrowserWindow {
   const key = chatPopoutKey(target)
   const existing = windowsByKey.get(key)
@@ -43,9 +152,10 @@ export function openChatPopout(
   const window = new BrowserWindow({
     width: 880,
     height: 820,
+    ...restoredBounds,
     minWidth: 420,
     minHeight: 360,
-    title: target.title || 'Orca Chat',
+    title: target.title || 'Orchimera Chat',
     show: false,
     autoHideMenuBar: true,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#0a0a0a' : '#ffffff',
@@ -57,6 +167,7 @@ export function openChatPopout(
     }
   })
   windowsByKey.set(key, window)
+  targetsByKey.set(key, target)
   installPrivilegedWindowNavigationPolicy(window.webContents)
   // Isolated sessions do not inherit the main session's deny-by-default permission policy.
   window.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) =>
@@ -71,12 +182,18 @@ export function openChatPopout(
   })
   installCompanionWindowZoom(window, options.getKeybindings)
   window.once('ready-to-show', () => showWindowWithoutStealingFocus(window))
+  window.on('moved', () => void saveChatPopouts())
+  window.on('resized', () => void saveChatPopouts())
   window.on('page-title-updated', (event) => {
     event.preventDefault()
   })
   window.on('closed', () => {
     if (windowsByKey.get(key) === window) {
       windowsByKey.delete(key)
+      if (!quitting) {
+        targetsByKey.delete(key)
+        void saveChatPopouts()
+      }
     }
   })
   const query = chatPopoutQuery(target)
@@ -85,6 +202,7 @@ export function openChatPopout(
   } else {
     void window.loadFile(desktopRendererHtmlPath('chat-popout.html'), { search: query })
   }
+  void saveChatPopouts()
   return window
 }
 
@@ -95,4 +213,6 @@ export function closeAllChatPopouts(): void {
     }
   }
   windowsByKey.clear()
+  targetsByKey.clear()
+  void saveChatPopouts()
 }

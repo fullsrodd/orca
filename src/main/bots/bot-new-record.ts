@@ -34,6 +34,7 @@ export function newBotRecord(
     slack: null,
     chatSessionId: null,
     firstRun: true,
+    ...(input.orchimeraEmployee ? { orchimeraEmployee: input.orchimeraEmployee } : {}),
     ...(input.importFrom ? { importedFrom: importedFrom(input.importFrom) } : {}),
     linear: null,
     github: null,

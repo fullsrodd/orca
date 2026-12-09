@@ -63,7 +63,15 @@ export function registerRequestsPanel(orca, status, extraAttention = () => []) {
     return false
   }
   const deps = {
-    list: () => status.list(),
+    list: () => [
+      ...status.list(),
+      ...extraAttention().map((item) => ({
+        pageId: item.id,
+        reason: item.reason,
+        worktreeId: item.worktreeId ?? null,
+        since: item.createdAt
+      }))
+    ],
     workspaces: async () => (await orca.host.call('workspace.list', {})).workspaces ?? [],
     openWorkspace: (workspaceId) => orca.host.call('workspace.open', { workspaceId })
   }
@@ -71,7 +79,7 @@ export function registerRequestsPanel(orca, status, extraAttention = () => []) {
   orca.panels.handle(REQUESTS_OPEN, (input) => openRequest(deps, input))
   // Reached from a paired phone through the host's orchimera.request.
   orca.panels.handle('mobile.attention.list', () => {
-    const snapshot = attentionSnapshot(deps.list())
+    const snapshot = attentionSnapshot(status.list())
     const more = extraAttention()
     return { ...snapshot, items: [...snapshot.items, ...more].map((item, order) => ({ ...item, order })) }
   })

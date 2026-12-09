@@ -28,6 +28,7 @@ import {
 } from './WorktreeContextMenuSubMenus'
 import { shouldRevealWorktreeDeveloperMenu } from './worktree-context-menu-policy'
 import { WorktreeHandToBotMenuItem } from '@/components/bots/hand-to-bot/WorktreeHandToBotMenuItem'
+import { OpenWorkspaceChatPopoutMenuItem } from '@/components/chat-popout/OpenWorkspaceChatPopoutMenuItem'
 import {
   shouldShowWorktreeContextMenuDeleteShortcut,
   useWorktreeContextMenuDeleteShortcut
@@ -193,6 +194,16 @@ export function WorktreeContextMenuPopup({
           />
           {!isMultiContext && (
             <WorktreeHandToBotMenuItem worktree={worktree} disabled={isDeleting} />
+          )}
+          {!isMultiContext && (
+            <OpenWorkspaceChatPopoutMenuItem
+              worktreeId={worktree.id}
+              title={
+                worktree.displayName ||
+                worktree.branch ||
+                t('orchimera.chatPopout.workspaceFallback', 'ワークスペース')
+              }
+            />
           )}
           {!isMultiContext && (
             <>

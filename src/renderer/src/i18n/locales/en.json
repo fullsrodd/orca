@@ -31924,5 +31924,74 @@
   },
   "workspaceCard": {
     "openCreatorTerminal": "Open the terminal that made it"
+  },
+  "orchimera": {
+    "chatPopout": {
+      "openWorkspace": "全会話を別窓で開く",
+      "workspaceFallback": "ワークスペース"
+    },
+    "chrome": {
+      "groupTitle": "Chrome接続",
+      "groupDescription": "本人のChromeをOrchimeraのブラウザ道具につなぎます。",
+      "title": "Chrome接続",
+      "description": "Orchimera拡張機能でつないだ本人のChromeプロファイルと、AIに渡せるタブです。",
+      "reload": "再読み込み",
+      "connectedProfiles": "{{count}}プロファイル接続中",
+      "disconnected": "Chrome未接続",
+      "profileNameLabel": "{{name}}の表示名",
+      "saveName": "名前を保存",
+      "untitledTab": "名前のないタブ",
+      "lendToAi": "AIに渡す"
+    },
+    "taskgod": {
+      "title": "TaskGod 共通台帳",
+      "description": "仕事の全体一覧とワークスペースの紐づきに使う接続です。",
+      "apiLabel": "TaskGod API",
+      "apiPlaceholder": "https://…/api",
+      "webLabel": "TaskGod Web",
+      "webPlaceholder": "https://taskgod.vercel.app",
+      "tokenLabel": "TaskGod 個人トークン",
+      "tokenPlaceholder": "変更しない場合は空欄",
+      "connected": "接続済み",
+      "unverified": "未確認",
+      "checking": "確認中…",
+      "saveAndCheck": "保存して接続確認",
+      "groupTitle": "TaskGod",
+      "groupDescription": "Orchimeraの共通台帳を、タスク提供元とは分けて管理します。"
+    },
+    "employees": {
+      "label": "AI社員",
+      "title": "AI社員",
+      "description": "純正Botsとして働き、役割と担当プロジェクトを引き継ぎます。",
+      "empty": "AI社員はまだいません",
+      "nameLabel": "AI社員名",
+      "namePlaceholder": "名前",
+      "roleLabel": "役割",
+      "rolePlaceholder": "役割",
+      "projectLabel": "担当プロジェクト",
+      "projectPlaceholder": "担当プロジェクト（任意）",
+      "purposeLabel": "仕事内容",
+      "purposePlaceholder": "担当する仕事と、どう動いてほしいか",
+      "create": "純正Botとして作成",
+      "titleSuffix": "（AI社員）",
+      "badge": "AI社員"
+    },
+    "requests": {
+      "label": "お願い"
+    },
+    "quickAsk": {
+      "you": "あなた",
+      "dot": "dot",
+      "placeholder": "dotに聞く…",
+      "startCall": "dotと音声通話",
+      "endCall": "通話を終了",
+      "send": "dotに送る",
+      "connectingCall": "音声通話に接続中…",
+      "calling": "dotと通話中",
+      "sending": "送信中…",
+      "thinking": "dotが考えています…",
+      "idle": "待機中",
+      "hint": "⌥Spaceで開く・Escで閉じる"
+    }
   }
 }

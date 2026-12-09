@@ -51,6 +51,8 @@ import { notificationsApi } from './api/notifications/notifications-bridge'
 import { onboardingApi } from './api/onboarding/onboarding-bridge'
 import { dashboardApi } from './api/window-ui/dashboard-bridge'
 import { chatPopoutApi } from './api/chat-popout/chat-popout-bridge'
+import { orchimeraApi } from './api/orchimera/orchimera-bridge'
+import { dotCallApi } from './api/orchimera/dot-call-bridge'
 import { terminalPreviewApi } from './api/terminal/terminal-preview-bridge'
 import { macosTccPromptsApi } from './api/desktop-permissions/macos-tcc-prompts-bridge'
 import { developerPermissionsApi } from './api/desktop-permissions/developer-permissions-bridge'
@@ -168,6 +170,8 @@ const api = {
   onboarding: onboardingApi,
   dashboard: dashboardApi,
   chatPopout: chatPopoutApi,
+  orchimera: orchimeraApi,
+  dotCall: dotCallApi,
   terminalPreview: terminalPreviewApi,
   macosTccPrompts: macosTccPromptsApi,
   developerPermissions: developerPermissionsApi,

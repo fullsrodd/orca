@@ -50,7 +50,12 @@ export function MoveChatToWorkspaceMenuItem({
     [destinations]
   )
   // Claude only: a Codex rollout records its folder, which adoption checks.
-  if (!chat || (chat.agent !== 'claude' && chat.agent !== 'codex') || rows.length === 0) {
+  if (
+    !chat ||
+    chat.kind === 'workspace' ||
+    (chat.agent !== 'claude' && chat.agent !== 'codex') ||
+    rows.length === 0
+  ) {
     return null
   }
   const move = (toWorktreeId: string): void => {

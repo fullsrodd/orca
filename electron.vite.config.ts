@@ -301,6 +301,7 @@ export const electronViteConfig: UserConfig = {
           popout: resolve('src/renderer/popout.html'),
           space: resolve('src/renderer/space.html'),
           'chat-popout': resolve('src/renderer/chat-popout.html'),
+          'dot-quick-ask': resolve('src/renderer/dot-quick-ask.html'),
           web: resolve('src/renderer/web-index.html')
         }
       }

@@ -42,16 +42,23 @@ for (const folderArg of folders) {
   let bot = bots.find((entry) => entry.name === record.name)
   if (bot) {
     console.log(`${record.name}: already a bot (${bot.id})`)
-    continue
+  } else {
+    const created = await rendererCall(cdpPort, 'bots.create', {
+      name: record.name,
+      agent: record.defaultProvider === 'codex' ? 'codex' : 'claude',
+      seed: { purpose: record.mission.slice(0, 200) }
+    })
+    bot = created.bot ?? created
   }
-  const created = await rendererCall(cdpPort, 'bots.create', {
-    name: record.name,
-    agent: record.defaultProvider === 'codex' ? 'codex' : 'claude',
-    seed: { purpose: record.mission.slice(0, 200) }
-  })
-  bot = created.bot ?? created
   const home = [join(userData, 'bots', bot.folder), join(homedir(), '.orca', 'bots', bot.folder)].find((path) =>
     existsSync(join(path, 'bot.json'))
+  )
+  if (!home) throw new Error(`${record.name}: bot home not found`)
+  const botPath = join(home, 'bot.json')
+  const stored = JSON.parse(readFileSync(botPath, 'utf8'))
+  writeFileSync(
+    botPath,
+    `${JSON.stringify({ ...stored, orchimeraEmployee: { role: record.role, project } }, null, 2)}\n`
   )
   writeFileSync(join(home, 'SOUL.md'), soulFor(record, project))
   console.log(`${record.name}: created ${bot.id} at ${home}`)

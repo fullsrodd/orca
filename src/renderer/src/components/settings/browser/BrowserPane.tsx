@@ -51,6 +51,7 @@ import {
 } from './profiles/browser-session-host-selection'
 import { getDefaultBrowserProfileForHost } from '@/store/slices/browser/hosts/browser-host-state'
 import { motionSafeScrollBehavior } from '@/hooks/theme/usePrefersReducedMotion'
+import { OrchimeraChromeConnection } from './OrchimeraChromeConnection'
 
 type BrowserPaneProps = {
   settings: GlobalSettings
@@ -247,6 +248,15 @@ export function BrowserPane({
 
   return (
     <div ref={setBrowserPaneRootNode} className="space-y-8">
+      <SettingsGroup
+        title={t('orchimera.chrome.groupTitle', 'Chrome接続')}
+        description={t(
+          'orchimera.chrome.groupDescription',
+          '本人のChromeをOrchimeraのブラウザ道具につなぎます。'
+        )}
+      >
+        <OrchimeraChromeConnection />
+      </SettingsGroup>
       {showBrowserUse ? (
         <SettingsGroup>
           <BrowserUseSetup

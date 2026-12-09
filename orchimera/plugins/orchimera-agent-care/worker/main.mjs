@@ -3,12 +3,36 @@
 // workers from waiting on a question nobody will answer.
 import { API_ERROR_RESUME_MAX_ATTEMPTS, readNewestTurnOutcome, resumeDelayMs } from './turn-outcome.mjs'
 import { transcriptFor } from './transcripts.mjs'
+import {
+  historyMessages,
+  OrcaRuntimeClient
+} from '../../../components/dot-bots-bridge/orca-runtime-client.mjs'
 
 const WATCH_INTERVAL_MS = 10_000
 // Tools that park a Claude worker on a person; an orchestration worker has nobody to answer.
 const PERSON_TOOLS = new Set(['AskUserQuestion', 'ExitPlanMode'])
 
 export default async function activate(orca) {
+  const dotClient = new OrcaRuntimeClient()
+  const dotHome = async () => {
+    const bot = await dotClient.findBot('dot')
+    return { bot, sessionId: await dotClient.homeChat(bot) }
+  }
+  orca.panels.handle('dot.quickAsk.read', async () => {
+    const { bot, sessionId } = await dotHome()
+    const page = await dotClient.history(sessionId, 12)
+    return {
+      bot: { id: bot.id, name: bot.name },
+      busy: page.latestTurn?.turn?.state === 'running',
+      messages: historyMessages(page).slice(-6)
+    }
+  })
+  orca.panels.handle('dot.quickAsk.send', async (input) => {
+    const text = typeof input?.text === 'string' ? input.text.trim() : ''
+    if (!text) throw new Error('質問を入力してください')
+    const { sessionId } = await dotHome()
+    return dotClient.send(sessionId, text)
+  })
   /** terminalId → { agent, sessionId, state, stateStartedAt, workspaceId } */
   const agents = new Map()
   /** terminalId → resume bookkeeping for its newest failed turn */

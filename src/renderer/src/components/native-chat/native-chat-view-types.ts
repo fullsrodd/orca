@@ -47,6 +47,8 @@ export type NativeChatResolvedViewProps = {
   isFocusedGroup: boolean
   targetPtyId: string | null
   terminalTabId: string
+  /** A detached chat window has no workspace catalog; preserve the terminal's actual remote owner. */
+  runtimeEnvironmentId?: string | null
   ownsTabWideLaunchDraft: boolean
   onSwitchToTerminal?: () => void
   /** The user's text on the agent's input line: '' when it is empty, null when unreadable. */

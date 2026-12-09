@@ -62,6 +62,7 @@ export function NativeChatResolvedView({
   isFocusedGroup,
   targetPtyId,
   terminalTabId,
+  runtimeEnvironmentId: runtimeEnvironmentIdOverride,
   ownsTabWideLaunchDraft,
   onSwitchToTerminal,
   readTerminalDraft,
@@ -69,7 +70,8 @@ export function NativeChatResolvedView({
 }: NativeChatResolvedViewProps): React.JSX.Element {
   // Route reads/subscriptions through the pane’s runtime owner; null retains local routing.
   const selectOwner = useMemo(() => createNativeChatRuntimeSelector(terminalTabId), [terminalTabId])
-  const runtimeEnvironmentId = useAppStore(selectOwner)
+  const selectedRuntimeEnvironmentId = useAppStore(selectOwner)
+  const runtimeEnvironmentId = runtimeEnvironmentIdOverride ?? selectedRuntimeEnvironmentId
   const imageRuntimeContext = useNativeChatImageRuntimeContext(terminalTabId)
   const session = useNativeChatRetainedSession({
     paneKey,

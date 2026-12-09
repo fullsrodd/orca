@@ -9,6 +9,7 @@ import { WorktreeCardMetaBadges } from '../metadata/WorktreeCardMetaBadges'
 import { WorktreeCardPortsDetails, WorktreeCardPortsTrigger } from './WorktreeCardPorts'
 import type { WorktreeCardController } from '../controller/use-worktree-card-controller'
 import { WorktreeCardLineActivity } from './worktree-card-line-activity'
+import { OrchimeraWorkspaceBadges } from '../metadata/OrchimeraWorkspaceBadges'
 
 /** Ports and linked-item badges; the new card style leaves the review to the status lane.
  *  Why an element, not a component: hover triggers merge their props onto this exact div. */
@@ -18,9 +19,6 @@ export function renderWorktreeCardIndicators(
   const { worktree, hasDetails, showPR, showIssue, reviewInStatusLane, compactLine } = card
   // A bot's worker line has no room for ports or branch/PR marks; its hover card lists them.
   const hasPorts = card.hasPorts && !compactLine
-  if (!hasDetails && !hasPorts) {
-    return null
-  }
   const allReferenceItems = getReadonlyWorkspaceAttachments(worktree)
   let referenceItems: readonly (typeof allReferenceItems)[number][] = EMPTY_WORKSPACE_ATTACHMENTS
   if (allReferenceItems.length > 0) {
@@ -43,6 +41,7 @@ export function renderWorktreeCardIndicators(
   }
   return (
     <div className="flex shrink-0 items-center gap-1">
+      <OrchimeraWorkspaceBadges instanceId={worktree.instanceId} bot={card.metaBot} />
       {hasPorts && <WorktreeCardPortsTrigger ports={card.workspacePorts} />}
       {hasDetails && (
         <WorktreeCardMetaBadges

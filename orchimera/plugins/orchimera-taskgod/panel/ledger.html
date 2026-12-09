@@ -1,0 +1,93 @@
+<!-- TaskGodの全体一覧。文字列はすべてtextContentで描画し、本人操作だけworkerへ送る。 -->
+<style>
+  body { margin: 0; font: 13px/1.45 var(--orca-font-sans, system-ui, sans-serif); color: var(--orca-foreground, CanvasText); background: var(--orca-background, Canvas); }
+  * { box-sizing: border-box; }
+  #root { min-height: 100vh; display: flex; flex-direction: column; }
+  header { position: sticky; top: 0; z-index: 1; padding: 10px; display: grid; gap: 8px; border-bottom: 1px solid var(--orca-border, ButtonBorder); background: var(--orca-background, Canvas); }
+  .head, .filters, .actions, .meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .head { justify-content: space-between; }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: 14px; } h2 { font-size: 14px; overflow-wrap: anywhere; } h3 { margin-top: 12px; font-size: 12px; }
+  input, select, button { font: inherit; color: inherit; border: 1px solid var(--orca-border, ButtonBorder); border-radius: 5px; background: transparent; }
+  input { width: 100%; padding: 6px 8px; background: var(--orca-input, Field); }
+  select, button { padding: 4px 8px; } button { cursor: pointer; } button:hover { background: var(--orca-accent, Highlight); } button:disabled { opacity: .5; cursor: default; }
+  button.active { background: var(--orca-secondary, ButtonFace); font-weight: 600; }
+  main { min-height: 0; flex: 1; display: grid; grid-template-columns: minmax(180px, 42%) minmax(0, 1fr); }
+  #list { min-height: 0; overflow: auto; border-right: 1px solid var(--orca-border, ButtonBorder); }
+  .row { width: 100%; display: block; padding: 9px 10px; border: 0; border-bottom: 1px solid var(--orca-border, ButtonBorder); border-radius: 0; text-align: left; }
+  .row.selected { background: var(--orca-accent, Highlight); }
+  .title { display: block; font-weight: 600; overflow-wrap: anywhere; }
+  .muted { color: var(--orca-muted-foreground, GrayText); font-size: 11px; }
+  .warn { color: var(--orca-destructive, LinkText); }
+  #detail { min-width: 0; padding: 12px; overflow: auto; }
+  .card { margin-top: 10px; padding: 9px; border: 1px solid var(--orca-border, ButtonBorder); border-radius: 7px; }
+  .ask-options { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+  .empty { padding: 18px 12px; color: var(--orca-muted-foreground, GrayText); text-align: center; }
+  @media (max-width: 520px) { main { display: block; } #list { max-height: 42vh; border-right: 0; border-bottom: 1px solid var(--orca-border, ButtonBorder); } }
+</style>
+<div id="root" aria-live="polite"></div>
+<script>
+;(function () {
+  'use strict'
+  var api = window.orca
+  var root = document.getElementById('root')
+  var overview = null, selected = null, context = null, query = '', filter = 'active', project = ''
+  var STATE = { proposed:'提案', open:'未着手', active:'進行中', waiting:'待ち', done:'完了', cancelled:'中止', rejected:'却下' }
+  var CLOSED = { done:true, cancelled:true, rejected:true }
+  function el(tag, cls, value) { var n=document.createElement(tag); if(cls)n.className=cls; if(value!==undefined)n.textContent=String(value); return n }
+  function add(parent) { for(var i=1;i<arguments.length;i++) if(arguments[i]) parent.appendChild(arguments[i]); return parent }
+  function call(name, input) { return Promise.resolve(api.plugin.request(name, input, { timeoutMs: 60000 })) }
+  function button(label, run, cls) { var b=el('button',cls,label); b.type='button'; b.onclick=function(){ b.disabled=true; Promise.resolve(run()).catch(showError).then(function(){b.disabled=false}) }; return b }
+  function showError(error) { var n=el('p','card warn', error && error.message ? error.message : '操作できませんでした'); root.prepend(n); setTimeout(function(){n.remove()},5000) }
+  function nodes() { return overview && overview.graph && overview.graph.nodes ? overview.graph.nodes : {} }
+  function projects() { return overview && Array.isArray(overview.projectIds) ? overview.projectIds.map(function(id){return nodes()[id]}).filter(Boolean) : [] }
+  function descendants(id) { var seen={}, pending=[id], children=overview.graph.children||{}; while(pending.length){ var next=pending.pop(); (children[next]||[]).forEach(function(child){if(!seen[child]){seen[child]=true;pending.push(child)}}) } return seen }
+  function visibleRows() {
+    var all=Object.keys(nodes()).map(function(id){return nodes()[id]}).filter(function(n){return n&&!n.deleted})
+    var inProject=project ? descendants(project) : null
+    var q=query.trim().normalize('NFKC').toLowerCase()
+    return all.filter(function(n){
+      if(inProject && !inProject[n.id] && n.id!==project) return false
+      if(filter==='attention' && !(n.openAsks>0 || n.proposals>0 || n.state==='proposed')) return false
+      if(filter==='active' && (CLOSED[n.state] || n.state==='proposed')) return false
+      if(filter==='planned' && (CLOSED[n.state] || !(n.due||n.plannedStart))) return false
+      return !q || String(n.searchText||n.title+'\n'+(n.description||'')).normalize('NFKC').toLowerCase().indexOf(q)>=0
+    }).sort(function(a,b){ return Number(b.openAsks||0)-Number(a.openAsks||0) || String(a.title).localeCompare(String(b.title),'ja') })
+  }
+  function filterButton(id,label) { return button(label,function(){filter=id;render()},filter===id?'active':'') }
+  function render() {
+    var header=el('header'), head=add(el('div','head'),el('h1',null,'仕事の台帳'),button('再読み込み',load))
+    var search=el('input'); search.placeholder='タスク・プロジェクトを検索'; search.value=query; search.oninput=function(){query=search.value;render()}
+    var p=el('select'); add(p,el('option',null,'すべてのプロジェクト')); p.firstChild.value=''; projects().forEach(function(row){var o=el('option',null,row.title);o.value=row.id;add(p,o)});p.value=project;p.onchange=function(){project=p.value;render()}
+    add(header,head,search,add(el('div','filters'),filterButton('attention','要対応'),filterButton('active','進行中'),filterButton('planned','予定'),filterButton('all','すべて'),p))
+    var list=el('div'); list.id='list'; var rows=visibleRows()
+    rows.forEach(function(row){
+      var b=el('button','row'+(selected===row.id?' selected':''));b.type='button'
+      add(b,el('span','title',row.title),el('span','muted',(STATE[row.state]||row.state)+(row.openAsks?' · 確認 '+row.openAsks:'')+(row.due?' · 期限 '+new Date(row.due).toLocaleDateString('ja-JP'):'')))
+      b.onclick=function(){selected=row.id;context=null;render();loadContext(row.id)};add(list,b)
+    })
+    if(!rows.length)add(list,el('p','empty','該当する仕事はありません'))
+    var detail=el('section');detail.id='detail'; renderDetail(detail)
+    root.replaceChildren(header,add(el('main'),list,detail))
+  }
+  function renderDetail(out) {
+    var node=selected?nodes()[selected]:null
+    if(!node){add(out,el('p','empty','左から仕事を選んでください'));return}
+    add(out,el('h2',null,node.title),el('p','muted',(STATE[node.state]||node.state)+(node.description?'\n'+node.description:'')))
+    var state=el('select'); ['open','active','waiting','done','cancelled','rejected'].forEach(function(value){var o=el('option',null,STATE[value]);o.value=value;add(state,o)});state.value=node.state;state.onchange=function(){act({type:'state',itemId:node.id,state:state.value})}
+    add(out,add(el('div','actions'),state,button('Claudeに相談',function(){return call('ledger.consult',{itemId:node.id,agent:'claude'})}),button('Codexに相談',function(){return call('ledger.consult',{itemId:node.id,agent:'codex'})}),button('TaskGodで開く',function(){return call('ledger.url',{itemId:node.id}).then(function(r){return api.shell.openExternal(r.url)})}),button('URLをコピー',function(){return call('ledger.url',{itemId:node.id}).then(function(r){return navigator.clipboard.writeText(r.url)})})))
+    if(!context){add(out,el('p','muted','詳細を読み込んでいます…'));return}
+    var item=(context.items||[]).filter(function(x){return x.id===node.id})[0] || context.items && context.items[0]
+    if(!item)return
+    var asks=(item.asks||[]).filter(function(x){return !x.answer})
+    if(asks.length){add(out,el('h3',null,'確認待ち'));asks.forEach(function(ask){var c=add(el('div','card'),el('p',null,ask.question));var opts=el('div','ask-options');(ask.options||[]).forEach(function(option){add(opts,button(option.label,function(){return act({type:'answer',askId:ask.id,label:option.label})},option.recommended?'active':''))});add(c,opts);add(out,c)})}
+    if(item.outcome)add(out,add(el('div','card'),el('h3',null,'完了条件'),el('p',null,item.outcome)))
+    if(Array.isArray(item.checklist)&&item.checklist.length)add(out,add(el('div','card'),el('h3',null,'チェックリスト'),el('p',null,item.checklist.map(function(x){return (x.done?'✓ ':'○ ')+x.text}).join('\n'))))
+    if(Array.isArray(item.executions)&&item.executions.length)add(out,add(el('div','card'),el('h3',null,'最近の実行'),el('p','muted',item.executions.slice(-5).reverse().map(function(x){return [x.state,x.runKind,x.summary].filter(Boolean).join(' · ')}).join('\n'))))
+  }
+  function loadContext(id){call('ledger.context',{itemId:id}).then(function(r){if(selected===id){context=r.context;render()}},showError)}
+  function act(input){return call('ledger.action',input).then(function(){return load()})}
+  function load(){root.replaceChildren(el('p','empty','台帳を読み込んでいます…'));return call('ledger.overview').then(function(r){overview=r.overview;if(selected&&!nodes()[selected])selected=null;render();if(selected)loadContext(selected)},showError)}
+  if(!api||!api.plugin){root.textContent='この画面はOrcaの中で開いてください。';return} load()
+})()
+</script>

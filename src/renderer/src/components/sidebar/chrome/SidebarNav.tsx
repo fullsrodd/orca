@@ -16,6 +16,8 @@ import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { useBotsEnabled } from '@/lib/bot-catalog'
 import { selectAppRailVisible } from '../../app-rail/app-rail-layout'
+import { OrchimeraRequestsSidebarEntry } from './OrchimeraRequestsSidebarEntry'
+import { OrchimeraAiEmployeesSidebarEntry } from './OrchimeraAiEmployeesSidebarEntry'
 
 export function shouldShowMobileButton(
   settings: Partial<Pick<GlobalSettings, 'showMobileButton'>> | null | undefined
@@ -137,6 +139,8 @@ const SidebarNav = React.memo(function SidebarNav() {
         </span>
       </button>
       <SetupGuideSidebarEntry />
+      <OrchimeraRequestsSidebarEntry />
+      {botsEnabled ? <OrchimeraAiEmployeesSidebarEntry /> : null}
       {appRailVisible ? null : (
         <React.Suspense fallback={null}>
           <LazySidebarTaskNavButton />

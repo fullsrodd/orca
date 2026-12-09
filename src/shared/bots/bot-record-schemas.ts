@@ -240,6 +240,11 @@ export const BotSchema = lazyZodSchema(() =>
     sharedFrom: BotSharedFromSchema.optional().catch(undefined),
     /** The built-in template it was made from. */
     templateId: z.string().max(64).optional().catch(undefined),
+    /** An Orchimera AI employee migrated without losing its former role and project identity. */
+    orchimeraEmployee: z
+      .object({ role: z.string().max(200), project: z.string().max(2000) })
+      .optional()
+      .catch(undefined),
     createdAt: z.number(),
     updatedAt: z.number()
   })

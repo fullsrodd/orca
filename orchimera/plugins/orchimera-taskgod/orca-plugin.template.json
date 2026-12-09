@@ -42,6 +42,12 @@
     ],
     "panels": [
       {
+        "id": "ledger",
+        "title": "仕事の台帳",
+        "icon": "layers",
+        "entry": "panel/ledger.html"
+      },
+      {
         "id": "work",
         "title": "このワークスペースの仕事",
         "icon": "layers",

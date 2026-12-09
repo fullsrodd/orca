@@ -11,6 +11,7 @@ import { createDeadlineLoop, registerDeadlineCommands } from './deadline-loop.mj
 import { createDispatchService, startDispatchLoop } from './dispatch.mjs'
 import { serveLedger } from './ledger-socket.mjs'
 import { createTaskGodClient, readOrchimeraComputerId } from './taskgod-client.mjs'
+import { registerLedgerPanel } from './ledger-panel.mjs'
 import { registerMobileLedger } from './mobile-ledger.mjs'
 import { registerWorkPanel } from './work-panel.mjs'
 
@@ -167,6 +168,7 @@ export default async function activate(orca, testOnly = {}) {
   const client = createTaskGodClient(orca)
   // The「このワークスペースの仕事」panel's request (read-only; reads only when an open panel asks).
   registerWorkPanel(orca, client)
+  registerLedgerPanel(orca, client)
   registerMobileLedger(orca, client)
   // The cutover/rollback scripts write ~/.orchimera/taskgod-mode so exactly one app runs TaskGod
   // work; until then the running Orchimera owns runs and this one only watches.

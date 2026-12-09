@@ -105,4 +105,17 @@ describe('buildPluginWorkerEnv', () => {
         .ORCA_USER_DATA_PATH
     ).toBe('/tmp/profile')
   })
+
+  it('passes only the legacy profile path needed by an isolated Orchimera import', () => {
+    const env = buildPluginWorkerEnv(
+      {
+        ...sessionEnv,
+        ORCHIMERA_LEGACY_USER_DATA: '/tmp/rehearsal/legacy-clone',
+        TASKGOD_TOKEN: 'must-not-cross-the-worker-boundary'
+      },
+      'darwin'
+    )
+    expect(env.ORCHIMERA_LEGACY_USER_DATA).toBe('/tmp/rehearsal/legacy-clone')
+    expect(env).not.toHaveProperty('TASKGOD_TOKEN')
+  })
 })

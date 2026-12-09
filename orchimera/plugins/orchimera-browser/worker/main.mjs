@@ -59,7 +59,7 @@ export async function deactivate() {
  * The status bar's "本人待ち" pages: alerted once, cleared per page when its wait ends.
  * builtInStopped(): whether the built-in browser's AI actions are stopped (shown first).
  */
-export function handoffStatus(orca, isConnected, builtInStopped = () => false) {
+export function handoffStatus(orca, isConnected, builtInStopped = () => false, extraAttention = () => []) {
   const handing = new Map()
   const showStatus = async () => {
     // The お願い panel reads again on this post; a panel that is not open ignores it.
@@ -68,10 +68,10 @@ export function handoffStatus(orca, isConnected, builtInStopped = () => false) {
     } catch (error) {
       orca.log(`panels.post failed: ${error.message}`)
     }
-    const count = handing.size
+    const count = handing.size + extraAttention().length
     const chrome = isConnected()
     const stopped = builtInStopped()
-    const base = count ? `ブラウザ: 本人待ち ${count}` : chrome ? 'ブラウザ: Chrome' : 'ブラウザ'
+    const base = count ? `Requests ${count}` : chrome ? 'Requests・Chrome' : 'Requests'
     const tooltip = count ? [...handing.values()].map((row) => row.reason).join('\n') : chrome ? '本人の Chrome とつながっています' : 'Orchimera ブラウザ道具（Chrome 未接続）'
     await orca.host
       .call('statusBar.update', {
@@ -119,7 +119,8 @@ export default async function activate(orca, deps = {}) {
   const builtInStopped = () => isStopped(readBuiltInControl(controlPath))
   // Tab ↔ workspace links kept next to it (page-worktrees.mjs); null keeps them in memory only.
   const worktreesPath = deps.pageWorktreesPath !== undefined ? deps.pageWorktreesPath : controlPath ? join(dirname(controlPath), PAGE_WORKTREES_FILE) : null
-  const status = handoffStatus(orca, () => service.isConnected(), builtInStopped)
+  let macAttention = () => []
+  const status = handoffStatus(orca, () => service.isConnected(), builtInStopped, () => macAttention())
   const { showStatus, notify: notifyHandoff, end: endHandoff } = status
   const groupNames = new Map()
 
@@ -142,10 +143,50 @@ export default async function activate(orca, deps = {}) {
       return groupNames.get(worktreeId) || undefined
     }
   })
+  const storedProfileNames = await orca.host
+    .call('storage.get', { key: 'chromeProfileNames' })
+    .then((row) => (row?.value && typeof row.value === 'object' ? row.value : {}))
+    .catch(() => ({}))
+  service.subscribe({
+    pagesChanged: () => {
+      for (const [profileKey, name] of Object.entries(storedProfileNames)) {
+        if (typeof name === 'string') service.setProfileName(profileKey, name)
+      }
+    }
+  })
+  orca.panels.handle('chrome.settings.read', async () => {
+    const profiles = service.status().profiles
+    const lendable = []
+    for (const profile of profiles) {
+      const connection = service.connectionOf(profile.profileKey)
+      const reply = await connection?.request({ op: 'tabs.listLendable' }).catch(() => null)
+      for (const tab of reply?.tabs ?? []) lendable.push({ ...tab, profileKey: profile.profileKey })
+    }
+    return { connected: service.isConnected(), profiles, lendable }
+  })
+  orca.panels.handle('chrome.settings.rename', async (input) => {
+    const profileKey = typeof input?.profileKey === 'string' ? input.profileKey : ''
+    const name = typeof input?.name === 'string' ? input.name.trim().slice(0, 80) : ''
+    if (!profileKey || !service.connectionOf(profileKey)) throw new Error('Chromeプロファイルが見つかりません')
+    if (name) storedProfileNames[profileKey] = name
+    else delete storedProfileNames[profileKey]
+    service.setProfileName(profileKey, name)
+    await orca.host.call('storage.set', { key: 'chromeProfileNames', value: storedProfileNames })
+    return { ok: true }
+  })
+  orca.panels.handle('chrome.settings.lend', async (input) => {
+    const profileKey = typeof input?.profileKey === 'string' ? input.profileKey : ''
+    const tab = Number(input?.tab)
+    if (!Number.isInteger(tab)) throw new Error('タブが不正です')
+    const connection = service.connectionOf(profileKey)
+    if (!connection) throw new Error('Chromeとつながっていません')
+    return connection.request({ op: 'tab.lend', tab })
+  })
   service.subscribe({ pagesChanged: () => void showStatus() })
   registerRequestsPanel(orca, status, () => macRelay.attention())
   registerChromeViewPanel(orca, { commands, service })
   const macRelay = registerMacRelay(orca, deps.macRelay)
+  macAttention = () => macRelay.attention()
   production.start()
   if (orca.commands?.register) {
     registerBuiltInControl(orca, { path: controlPath, onChange: showStatus })
