@@ -141,21 +141,26 @@ export async function runCodexSessionBackfillAndHealPass(
   if (
     !summary.stopped &&
     options.shouldStop?.() !== true &&
-    options.canWriteCompletionMarker?.() !== false &&
     summary.failedFiles === 0 &&
     summary.failedDirectories === 0 &&
     healSettled
   ) {
-    writeBackfillMarker(paths.markerPath, paths.systemSessionsRoot, summary, markerGeneration, {
-      coverage,
-      coveredScanDates: baseline?.pendingScanDates ?? [],
-      progress,
-      resumed: !!scanPlan.scanCursor,
-      scanFrom: scanPlan.scanFrom,
-      retainPendingScanDates: options.retainPendingScanDates === true
-    })
-    if (hasLegacyAudit && coverage === 'full' && !progress.truncated) {
-      await removeLegacyFilesKeepTriggerLast(stateDir)
+    const certification = options.requestMarkerCertification
+      ? await options.requestMarkerCertification()
+      : { allowed: options.canWriteCompletionMarker?.() !== false, generationCurrent: undefined }
+    if (certification.allowed && options.shouldStop?.() !== true) {
+      writeBackfillMarker(paths.markerPath, paths.systemSessionsRoot, summary, markerGeneration, {
+        coverage,
+        coveredScanDates: baseline?.pendingScanDates ?? [],
+        progress,
+        resumed: !!scanPlan.scanCursor,
+        scanFrom: scanPlan.scanFrom,
+        retainPendingScanDates: options.retainPendingScanDates === true,
+        generationCurrent: certification.generationCurrent
+      })
+      if (hasLegacyAudit && coverage === 'full' && !progress.truncated) {
+        await removeLegacyFilesKeepTriggerLast(stateDir)
+      }
     }
   }
   logPassSummary(summary)
